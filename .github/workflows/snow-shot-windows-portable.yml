@@ -62,7 +62,6 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: 'qtsvg qttools'
           dir: ${{ runner.workspace }}/qt
           cache: true
           aqtsource: git+https://github.com/jdpurcell/aqtinstall.git@6f0f842da47c744cdc814cd94da9828d934d7bf0
