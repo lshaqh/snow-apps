@@ -1,0 +1,222 @@
+name: Snow Shot Windows portable build
+
+# Builds the full snow_shot application on a hosted VS 2026 runner with the
+# official dynamic Qt 6.12.0 desktop kit and the repository's dynamic vcpkg
+# dependency set, then packages a portable zip.
+#
+# The audited release channel (static Qt built from source + x64-windows-static
+# vcpkg + NSIS) needs staged jobs and hours of compilation, so it is not used
+# here; this workflow exists to produce a runnable build of the working tree.
+
+on:
+  workflow_dispatch:
+    inputs:
+      with_vcpkg_cache:
+        description: Restore/save the vcpkg + cargo cache (first run is always cold)
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snow-shot-windows-portable-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and package (dynamic Qt 6.12.0)
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 360
+    steps:
+      - name: Toolchain inventory
+        shell: pwsh
+        run: |
+          Write-Host "runner: $env:RUNNER_OS / $env:RUNNER_NAME"
+          cmake --version | Select-Object -First 1
+          ninja --version
+          rustc --version
+          cargo --version
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            & $vswhere -latest -products * -property installationPath
+            & $vswhere -latest -products * -property catalog_productDisplayVersion
+            $vsRoot = & $vswhere -latest -products * -property installationPath
+            Get-ChildItem -LiteralPath (Join-Path $vsRoot "VC\Tools\MSVC") -Directory |
+              Select-Object -ExpandProperty Name
+          } else {
+            Write-Host "vswhere not found"
+          }
+          Get-PSDrive -Name C,D -ErrorAction SilentlyContinue |
+            Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}} |
+            Format-Table -AutoSize | Out-String | Write-Host
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Qt 6.12.0 desktop kit (dynamic)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: 'qtsvg qttools'
+          dir: ${{ runner.workspace }}/qt
+          cache: true
+          aqtsource: git+https://github.com/jdpurcell/aqtinstall.git@6f0f842da47c744cdc814cd94da9828d934d7bf0
+
+      - name: Restore vcpkg and cargo cache
+        if: inputs.with_vcpkg_cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/vcpkg
+            snow-crates/target
+            snow_draw_engine_qt/target
+          key: snow-vcpkg-dynamic-${{ hashFiles('vcpkg.json', 'cmake/vcpkg-overlay-ports/**', 'cmake/vcpkg-overlay-triplets/**', 'snow-crates/Cargo.lock') }}
+          restore-keys: |
+            snow-vcpkg-dynamic-
+
+      - name: Bootstrap pinned vcpkg, Rust and dynamic dependencies
+        shell: pwsh
+        run: |
+          ./scripts/bootstrap.ps1 -Preset windows-msvc-performance -Architecture x64 `
+            -VcpkgVariants Dynamic -SkipQtValidation
+          if ($LASTEXITCODE -ne 0) { throw 'bootstrap failed.' }
+
+      - name: Configure and build snow_shot
+        shell: pwsh
+        run: |
+          . ./scripts/snow-build-environment.ps1
+          Add-SnowMsvcToolsToPath -Architecture x64 | Out-Null
+          $qt = $env:QT_ROOT_DIR
+          if (-not $qt) { throw 'QT_ROOT_DIR is not set by the Qt action.' }
+          Write-Host "Qt: $qt"
+          $env:Qt6_DIR = Join-Path $qt "lib\cmake\Qt6"
+          $env:SNOW_QT_STATIC_DIR = $env:Qt6_DIR
+          $env:QTDIR = $qt
+          $env:Path = "$(Join-Path $qt 'bin');$env:Path"
+
+          cmake --preset windows-msvc-performance `
+            "-DCMAKE_PREFIX_PATH=$qt" `
+            -DSNOW_APPS_QT_STATIC=OFF `
+            -DSNOW_APPS_BUILD_TESTS=OFF `
+            -DSNOW_APPS_BUILD_BENCHMARKS=OFF `
+            -DSNOW_APPS_BUILD_IMAGE_VIEWER=OFF
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
+
+          cmake --build --preset build-windows-msvc-performance --target snow_shot --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'snow_shot build failed.' }
+
+      - name: Stage the portable package
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "build\windows-msvc-performance" -Filter "snow_shot.exe" -Recurse -File |
+            Where-Object { $_.FullName -notmatch '\\tests?\\' } |
+            Select-Object -First 1
+          if (-not $exe) { throw 'snow_shot.exe was not produced.' }
+          Write-Host "application: $($exe.FullName) $([math]::Round($exe.Length/1MB,1)) MB"
+
+          $stage = "dist\snow-shot-win64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item $exe.FullName -Destination $stage
+          Copy-Item "LICENSE.md" -Destination $stage
+
+          # Dynamic vcpkg runtime (ffmpeg, opencv, libheif, libjxl, ...).
+          $vcpkgBin = ".tools\vcpkg\installed\dynamic\bin"
+          if (Test-Path $vcpkgBin) {
+            $copied = 0
+            Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File |
+              ForEach-Object { Copy-Item $_.FullName -Destination $stage; $copied += 1 }
+            Write-Host "bundled $copied vcpkg runtime DLL(s)"
+          } else {
+            throw "vcpkg runtime directory not found: $vcpkgBin"
+          }
+
+          # App-local VC++ runtime so the folder runs without the redistributable.
+          $crtCandidates = @(
+            (Join-Path $env:VCToolsInstallDir "..\..\Redist\MSVC")
+          ) | Where-Object { Test-Path $_ }
+          $crt = $null
+          foreach ($root in $crtCandidates) {
+            $crt = Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending | Select-Object -First 1
+            if ($crt) { break }
+          }
+          if ($crt) {
+            $crtBin = Join-Path $crt.FullName "x64\Microsoft.VC143.CRT"
+            if (-not (Test-Path $crtBin)) {
+              $crtBin = Get-ChildItem -Path (Join-Path $crt.FullName "x64") -Directory |
+                Where-Object { $_.Name -like 'Microsoft.VC14*.CRT' } |
+                Select-Object -First 1 -ExpandProperty FullName
+            }
+            if ($crtBin -and (Test-Path $crtBin)) {
+              Copy-Item "$crtBin\*.dll" -Destination $stage
+              Write-Host "bundled VC++ CRT from $crtBin"
+            }
+          }
+          if (-not (Test-Path "$stage\vcruntime140.dll")) {
+            foreach ($name in @("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll",
+                                "msvcp140_1.dll", "msvcp140_2.dll")) {
+              $source = Join-Path $env:WINDIR "System32\$name"
+              if (Test-Path $source) { Copy-Item $source -Destination $stage }
+            }
+            Write-Host "bundled VC++ CRT from System32"
+          }
+
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" `
+            --release --no-system-d3d-compiler --no-opengl-sw `
+            "$stage\snow_shot.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed.' }
+
+          $readme = @"
+          Snow Shot 便携版（自建，2026-12-07 录屏“停止即预览”改动）
+          ==========================================================
+
+          运行：双击 snow_shot.exe。首次启动可能需要允许防火墙/托盘图标。
+          本次改动：点击停止录制后不再直接把录像落到录制目录，而是就地显示录像、
+          自动播放，可拖动进度/变速/裁剪，点「Save to file」另存到自选目录；
+          另存成功后录制目录里的暂存文件会被清掉。
+
+          说明
+          ----
+          * 这是用动态 Qt 6.12.0 + 动态 vcpkg 依赖在本仓库源码上构建的便携版，
+            不是项目官方的静态 Qt + NSIS 安装包，也不是签名发布件。
+          * 构建源：${{ github.repository }}@${{ github.sha }}（分支 ${{ github.ref_name }}）。
+          * OCR 运行时资源未随包附带，OCR 相关功能可能不可用；其余功能不受影响。
+          * 若提示缺少运行库，安装 VC++ 2015-2022 Redistributable (x64) 即可。
+
+          许可证：GPL-3.0-or-later，详见 LICENSE.md。
+          "@
+          Set-Content -Path "$stage\README.txt" -Value $readme -Encoding utf8
+
+          Compress-Archive -Path "$stage\*" -DestinationPath "snow-shot-win64-portable.zip" -Force
+          $hash = (Get-FileHash "snow-shot-win64-portable.zip" -Algorithm SHA256).Hash
+          Set-Content -Path "snow-shot-win64-portable.zip.sha256" `
+            -Value "$hash  snow-shot-win64-portable.zip" -Encoding utf8
+          Write-Host "zip: $((Get-Item 'snow-shot-win64-portable.zip').Length) bytes  sha256=$hash"
+
+      - name: Upload portable package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snow-shot-win64-portable-${{ github.sha }}
+          path: |
+            snow-shot-win64-portable.zip
+            snow-shot-win64-portable.zip.sha256
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snow-shot-build-logs-${{ github.sha }}
+          path: |
+            build/windows-msvc-performance/CMakeCache.txt
+            build/windows-msvc-performance/**/*.log
+            vcpkg-manifest-install.log
+          if-no-files-found: ignore
+          retention-days: 7

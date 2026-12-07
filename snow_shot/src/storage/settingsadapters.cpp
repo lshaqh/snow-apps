@@ -2238,6 +2238,17 @@ bool RecordingSettings::setAutoExitAfterRecordingEnds(bool enabled) const {
                             enabled);
 }
 
+bool RecordingSettings::previewAfterRecordingEnds() const {
+    return cache()
+        .value(QStringLiteral("screen_recording/preview_after_recording_ends"))
+        .toBool();
+}
+
+bool RecordingSettings::setPreviewAfterRecordingEnds(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/preview_after_recording_ends"),
+                            enabled);
+}
+
 bool RecordingSettings::notifyAfterExportCompletes() const {
     return cache().value(QStringLiteral("screen_recording/notify_after_export_completes")).toBool();
 }

@@ -1182,6 +1182,10 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::Boolean},
     {u"screen_recording/auto_exit_after_recording_ends", booleanDefault(false),
      ConfigurationValueKind::Boolean},
+    // Interactive Stop keeps the clip on screen for review instead of publishing
+    // straight into the configured output folder.
+    {u"screen_recording/preview_after_recording_ends", booleanDefault(true),
+     ConfigurationValueKind::Boolean},
     {u"screen_recording/notify_after_export_completes", booleanDefault(false),
      ConfigurationValueKind::Boolean},
     {u"screen_recording/delete_files_on_recording_close", booleanDefault(false),

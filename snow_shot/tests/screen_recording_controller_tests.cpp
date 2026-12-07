@@ -996,6 +996,39 @@ void recordingAutoExitAfterSuccessfulFinalization(bool notifications = false) {
             "restore default export notification preference");
 }
 
+// Stop must keep the clip on screen: the recording opens in the preview surface so it can be
+// replayed and saved to the folder the user picks, instead of being published straight into the
+// configured recording directory.
+void stopOpensTheRecordingPreview() {
+    using snow_shot::storage::RecordingSettings;
+    require(RecordingSettings().setPreviewAfterRecordingEnds(true),
+            "enable the post-recording preview fixture");
+    ScreenRecordingController controller(testEffectsSource);
+    controller.open({40, 40, 320, 240});
+    controller.startRecording();
+    waitForRecording(controller);
+    palette()->recordingStopRequested();
+    wait(
+        [&] {
+            return controller.automationState().value(QStringLiteral("state")).toString() ==
+                   QStringLiteral("trimming");
+        },
+        "Stop must open the preview instead of exporting the recording");
+    const auto state = controller.automationState();
+    require(controller.isOpen(), "the preview must keep the recording surfaces on screen");
+    require(state.value(QStringLiteral("path")).toString().isEmpty(),
+            "the preview must not publish a final path before the user saves");
+    require(!state.value(QStringLiteral("finalized")).toBool(),
+            "Stop must not finalize a recording that is still on screen");
+    require(!state.value(QStringLiteral("busy")).toBool(),
+            "the preview must finish preparing before the user interacts with it");
+    palette()->recordingCloseRequested();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    require(!controller.isOpen(), "closing the preview must retire the recording windows");
+    require(RecordingSettings().setPreviewAfterRecordingEnds(false),
+            "restore the direct export preference");
+}
+
 #ifdef Q_OS_MACOS
 void standardCloseFromRecordingArea() {
     ScreenRecordingController controller(testEffectsSource);
@@ -7726,6 +7759,10 @@ template <typename Application> int runRecordingControllerTests(Application& app
             "isolated storage must initialize");
     require(RecordingSettings().setVideoSaveDirectory(temporary.path()),
             "test output directory must be set");
+    // Existing fixtures drive Stop as a direct export; the interactive preview is
+    // covered by stopOpensTheRecordingPreview().
+    require(RecordingSettings().setPreviewAfterRecordingEnds(false),
+            "test fixtures must keep the direct export path");
     require(RecordingSettings().setCaptureToolbarInRecording(true),
             "capture exclusion must be disabled for fake backend");
     if (app.arguments().contains(QStringLiteral("--toolbar-ownership-only"))) {
@@ -8663,6 +8700,7 @@ template <typename Application> int runRecordingControllerTests(Application& app
             "restore mixed recording audio");
     permissionsAndExactLogicalRegion();
     stopAndCopyBusyIndicatorsStayOnTheInitiatingControl();
+    stopOpensTheRecordingPreview();
     renderJobDestructionKeepsStateAvailableToModalObservers();
     destructionKeepsControllerAvailableToActivityObservers();
     recordingCanCloseDuringAndAfterFinalization();

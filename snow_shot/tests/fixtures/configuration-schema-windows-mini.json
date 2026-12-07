@@ -1648,6 +1648,16 @@
       "allowedStringValues": [],
       "defaultJsonType": 1,
       "defaultStringIsNull": false,
+      "defaultValue": true,
+      "integerRange": null,
+      "key": "screen_recording/preview_after_recording_ends",
+      "maximumListItems": -1,
+      "valueKind": "Boolean"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 1,
+      "defaultStringIsNull": false,
       "defaultValue": false,
       "integerRange": null,
       "key": "screen_recording/notify_after_export_completes",

@@ -12,6 +12,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMimeData>
@@ -79,10 +80,14 @@ RecordingTrimSession::~RecordingTrimSession() {
     // complete dependency chain before releasing any native resource.
     auto clip = m_clip;
     auto task = m_export;
+    // The staging file is only removed once the clip no longer holds it open, and
+    // only when the user already has a copy at the destination they picked.
+    const QString sourceToRemove =
+        m_discardSourceAfterSave && m_savedToDestination ? m_sourcePath : QString();
     std::thread(snow_shot::runtime::trackRuntimeWork([open = std::move(m_openFuture),
                                                       publish = std::move(m_publishFuture),
                                                       cancellation = std::move(m_cancelFuture),
-                                                      clip, task]() mutable {
+                                                      clip, task, sourceToRemove]() mutable {
         snow_shot::platform::applyApplicationQoSToCurrentThread();
         if (open.valid())
             clip = open.get().clip;
@@ -94,18 +99,23 @@ RecordingTrimSession::~RecordingTrimSession() {
             snow_recording_clip_export_destroy(task);
         if (clip)
             snow_recording_clip_destroy(clip);
+        if (!sourceToRemove.isEmpty())
+            static_cast<void>(QFile::remove(sourceToRemove));
     })).detach();
 }
 
 void RecordingTrimSession::open(const QString& sourcePath, const QString& outputPath,
                                 const SnowRecordingClipOptions& options, bool deferred,
                                 bool saveWhenReady,
-                                snow_shot::storage::ScreenshotWindowNames windowNames) {
+                                snow_shot::storage::ScreenshotWindowNames windowNames,
+                                bool discardSourceAfterSave) {
     m_mediaActivity = snow_shot::runtime::RuntimeActivityTracker::shared().acquire();
     m_sourcePath = sourcePath;
     m_outputPath = outputPath;
     m_windowNames = std::move(windowNames);
     m_saveWhenReady = saveWhenReady;
+    m_discardSourceAfterSave = discardSourceAfterSave;
+    m_savedToDestination = false;
     m_deferred = deferred;
     m_options = options;
     m_operation = QUuid::createUuid().toString(QUuid::Id128);
@@ -420,6 +430,8 @@ void RecordingTrimSession::finishExport(bool ok, const QString& error, bool canc
            !ok && !canceled ? QtWarningMsg : QtInfoMsg);
     m_publication.reset();
     m_phase = Phase::Trimming;
+    if (ok && !m_copy && !m_destination.isEmpty())
+        m_savedToDestination = true;
     if (m_dialog) {
         delete m_dialog;
         m_dialog = nullptr;

@@ -728,7 +728,7 @@ struct ScreenRecordingController::Impl {
         QObject::connect(palette, &ScreenshotToolPalette::recordingStartRequested,
                          uiSession->connections.get(), [this]() { start(); });
         QObject::connect(palette, &ScreenshotToolPalette::recordingStopRequested,
-                         uiSession->connections.get(), [this]() { stop(false); });
+                         uiSession->connections.get(), [this]() { stopForPreview(); });
         QObject::connect(palette, &ScreenshotToolPalette::recordingPauseRequested,
                          uiSession->connections.get(), [this]() { pause(); });
         QObject::connect(palette, &ScreenshotToolPalette::recordingResumeRequested,
@@ -1570,6 +1570,7 @@ struct ScreenRecordingController::Impl {
         trimSession = nullptr;
         trimRequested = false;
         trimSaveWhenReady = false;
+        trimSourceTransient = false;
         areaWindow->setTrimming(false);
         areaWindow->setRecordingRegion(recordingRegion);
         automationRevision = snow_shot::presentation::nextAutomationRevision();
@@ -1577,11 +1578,12 @@ struct ScreenRecordingController::Impl {
         return true;
     }
 
-    void beginTrim(bool save) {
+    void beginTrim(bool save, bool transientSource = false) {
         if (trimRequested || sessionStatus.busy() || !recordingSession || !uiSession)
             return;
         trimRequested = true;
         trimSaveWhenReady = save;
+        trimSourceTransient = transientSource;
         stop(false);
         uiSession->preview->stopAndClear();
         trimSession = new RecordingTrimSession(areaWindow, toolbarWindow, &owner);
@@ -1591,6 +1593,20 @@ struct ScreenRecordingController::Impl {
                 autoExitAfterRecordingEnds();
             notifyExportCompleted(path);
         };
+    }
+
+    // Stop keeps the clip on screen: the recording opens in the trim/preview
+    // surface, where it can be replayed and saved to the folder the user picks,
+    // instead of rendering straight into the configured output folder. Automated
+    // sessions keep the headless export path, and a second Stop reached while the
+    // preview is already open only finalizes what is on screen.
+    void stopForPreview() {
+        if (automationOwned || trimRequested || trimSession ||
+            !snow_shot::storage::RecordingSettings().previewAfterRecordingEnds()) {
+            stop(false);
+            return;
+        }
+        beginTrim(false, true);
     }
 
     void stop(bool copyToClipboard) {
@@ -1673,7 +1689,7 @@ struct ScreenRecordingController::Impl {
                                                        settings.useHardwareEncoder ? 1u : 0u,
                                                        sessionLoopAnimatedImages ? 1u : 0u};
                 trimSession->open(sourcePath, pendingOutputPath, options, sessionDeferred,
-                                  trimSaveWhenReady, sessionWindowNames);
+                                  trimSaveWhenReady, sessionWindowNames, trimSourceTransient);
             }
             return;
         }
@@ -1775,7 +1791,7 @@ struct ScreenRecordingController::Impl {
             nativeState != SNOW_RECORDING_STATE_STOPPED) {
             return false;
         }
-        stop(false);
+        stopForPreview();
         return true;
     }
 
@@ -2603,6 +2619,9 @@ struct ScreenRecordingController::Impl {
     QPointer<RecordingTrimSession> trimSession;
     bool trimRequested = false;
     bool trimSaveWhenReady = false;
+    // Set when Stop opened the preview: the clip on screen is the only copy, so
+    // the staging file is dropped again as soon as the user saved it elsewhere.
+    bool trimSourceTransient = false;
     bool sessionLoopAnimatedImages = false;
     QString retainedSourcePath;
     bool sessionDeferred = false;

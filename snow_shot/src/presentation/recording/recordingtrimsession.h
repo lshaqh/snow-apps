@@ -26,7 +26,8 @@ class RecordingTrimSession final : public QObject {
     ~RecordingTrimSession() override;
     void open(const QString& sourcePath, const QString& outputPath,
               const SnowRecordingClipOptions& options, bool deferred, bool saveWhenReady,
-              snow_shot::storage::ScreenshotWindowNames windowNames);
+              snow_shot::storage::ScreenshotWindowNames windowNames,
+              bool discardSourceAfterSave = false);
     void exportClip(bool save);
     void detach();
     void prepareForSessionEnd();
@@ -107,6 +108,11 @@ class RecordingTrimSession final : public QObject {
     bool m_busy = true;
     bool m_detached = false;
     bool m_saveWhenReady = false;
+    // Post-recording previews own the published staging file: once the clip has
+    // been saved elsewhere the copy that would otherwise linger in the recording
+    // folder is removed. Trim/recovery sessions keep their source untouched.
+    bool m_discardSourceAfterSave = false;
+    bool m_savedToDestination = false;
     bool m_previewFailed = false;
     bool m_playing = false;
     QPointer<RecordingRenderDialog> m_dialog;

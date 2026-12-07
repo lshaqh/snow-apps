@@ -596,6 +596,8 @@ class RecordingSettings final {
     bool setShowStatusPrompts(bool enabled) const;
     [[nodiscard]] bool autoExitAfterRecordingEnds() const;
     bool setAutoExitAfterRecordingEnds(bool enabled) const;
+    [[nodiscard]] bool previewAfterRecordingEnds() const;
+    bool setPreviewAfterRecordingEnds(bool enabled) const;
     [[nodiscard]] bool notifyAfterExportCompletes() const;
     bool setNotifyAfterExportCompletes(bool enabled) const;
     [[nodiscard]] bool deleteFilesOnRecordingClose() const;
