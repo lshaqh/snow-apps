@@ -66,17 +66,17 @@ jobs:
           cache: true
           aqtsource: git+https://github.com/jdpurcell/aqtinstall.git@6f0f842da47c744cdc814cd94da9828d934d7bf0
 
-      - name: Restore vcpkg and cargo cache
+      - name: Restore build caches
         if: inputs.with_vcpkg_cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             .tools/vcpkg
             snow-crates/target
             snow_draw_engine_qt/target
-          key: snow-vcpkg-dynamic-${{ hashFiles('vcpkg.json', 'cmake/vcpkg-overlay-ports/**', 'cmake/vcpkg-overlay-triplets/**', 'snow-crates/Cargo.lock') }}
+          key: snow-dynamic-${{ hashFiles('vcpkg.json', 'cmake/vcpkg-overlay-ports/**', 'cmake/vcpkg-overlay-triplets/**', 'snow-crates/Cargo.lock') }}
           restore-keys: |
-            snow-vcpkg-dynamic-
+            snow-dynamic-
 
       - name: Bootstrap pinned vcpkg, Rust and dynamic dependencies
         shell: pwsh
@@ -84,6 +84,16 @@ jobs:
           ./scripts/bootstrap.ps1 -Preset windows-msvc-performance -Architecture x64 `
             -VcpkgVariants Dynamic -SkipQtValidation
           if ($LASTEXITCODE -ne 0) { throw 'bootstrap failed.' }
+
+      - name: Save build caches
+        if: always() && inputs.with_vcpkg_cache
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .tools/vcpkg
+            snow-crates/target
+            snow_draw_engine_qt/target
+          key: snow-dynamic-${{ hashFiles('vcpkg.json', 'cmake/vcpkg-overlay-ports/**', 'cmake/vcpkg-overlay-triplets/**', 'snow-crates/Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Configure and build snow_shot
         shell: pwsh
@@ -103,7 +113,8 @@ jobs:
             -DSNOW_APPS_QT_STATIC=OFF `
             -DSNOW_APPS_BUILD_TESTS=OFF `
             -DSNOW_APPS_BUILD_BENCHMARKS=OFF `
-            -DSNOW_APPS_BUILD_IMAGE_VIEWER=OFF
+            -DSNOW_APPS_BUILD_IMAGE_VIEWER=OFF `
+            -DSNOW_SHOT_OCR_CRASH_DIAGNOSTICS=OFF
           if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
 
           cmake --build --preset build-windows-msvc-performance --target snow_shot --parallel
