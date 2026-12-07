@@ -383,7 +383,13 @@ if(WIN32 OR (APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "arm64"))
     list(APPEND SNOW_SHOT_OCR_PROCESS_FEATURES gpu)
 endif()
 
-if(WIN32 OR APPLE)
+# Crashpad is built with the static MSVC runtime, so the OCR helper can only
+# carry it in a static-runtime build. Dynamic-Qt developer builds keep crash
+# reporting in the application itself and skip it for the OCR subprocess.
+option(SNOW_SHOT_OCR_CRASH_DIAGNOSTICS
+    "Link the OCR helper against Crashpad crash reporting." ON)
+
+if((WIN32 OR APPLE) AND SNOW_SHOT_OCR_CRASH_DIAGNOSTICS)
     list(APPEND SNOW_SHOT_OCR_PROCESS_FEATURES crash-diagnostics)
     list(APPEND SNOW_SHOT_OCR_PROCESS_ENVIRONMENT
         "SNOW_CRASHPAD_LINK_FILE=${CMAKE_CURRENT_BINARY_DIR}/generated/snow-ocr-crash-$<CONFIG>.rsp"
@@ -424,7 +430,7 @@ if(SNOW_SHOT_ENABLE_MCP)
     )
 endif()
 
-if(WIN32 OR APPLE)
+if((WIN32 OR APPLE) AND SNOW_SHOT_OCR_CRASH_DIAGNOSTICS)
     add_dependencies(snow_ocr_process_build snow_ocr_diagnostics_bridge)
 endif()
 
