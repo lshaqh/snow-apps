@@ -123,6 +123,9 @@ jobs:
       - name: Stage the portable package
         shell: pwsh
         run: |
+          . ./scripts/snow-build-environment.ps1
+          Add-SnowMsvcToolsToPath -Architecture x64 | Out-Null
+
           $exe = Get-ChildItem -Path "build\windows-msvc-performance" -Filter "snow_shot.exe" -Recurse -File |
             Where-Object { $_.FullName -notmatch '\\tests?\\' } |
             Select-Object -First 1
@@ -139,23 +142,28 @@ jobs:
             Where-Object { $_.FullName -ne $exe.FullName } |
             ForEach-Object { Copy-Item $_.FullName -Destination $stage; Write-Host "bundled $($_.Name)" }
 
-          # Dynamic vcpkg runtime (ffmpeg, libheif, libjxl, ...). Packages live
-          # under the triplet directory of the variant install root.
+          # Dynamic vcpkg runtime (ffmpeg, libheif, libjxl, ...). Packages install
+          # into <variant>/<triplet>/bin, so the DLLs sit one level below the
+          # triplet directory itself.
           $vcpkgRoot = ".tools\vcpkg\installed\dynamic"
-          $vcpkgBin = Get-ChildItem -Path $vcpkgRoot -Directory -Recurse -Depth 2 -ErrorAction SilentlyContinue |
-            Where-Object { (Test-Path (Join-Path $_.FullName "bin")) -and $_.Name -like "*-windows*" } |
-            Select-Object -First 1 -ExpandProperty FullName
-          if (-not $vcpkgBin) { $vcpkgBin = Join-Path $vcpkgRoot "x64-windows\bin" }
-          if (-not (Test-Path $vcpkgBin)) { throw "vcpkg runtime directory not found under $vcpkgRoot" }
-          $copied = 0
-          Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File |
-            ForEach-Object { Copy-Item $_.FullName -Destination $stage; $copied += 1 }
-          Write-Host "bundled $copied vcpkg runtime DLL(s) from $vcpkgBin"
+          $vcpkgBin = @(
+            (Join-Path $vcpkgRoot "x64-windows\bin")
+            Get-ChildItem -Path $vcpkgRoot -Directory -Recurse -Depth 2 -ErrorAction SilentlyContinue |
+              ForEach-Object { Join-Path $_.FullName "bin" }
+          ) | Where-Object { Test-Path -Path $_ -PathType Container } |
+            Select-Object -First 1
+          if (-not $vcpkgBin) { throw "vcpkg runtime directory not found under $vcpkgRoot" }
+          $dlls = @(Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File)
+          if ($dlls.Count -eq 0) { throw "no runtime DLLs found in $vcpkgBin" }
+          $dlls | ForEach-Object { Copy-Item $_.FullName -Destination $stage }
+          Write-Host "bundled $($dlls.Count) vcpkg runtime DLL(s) from $vcpkgBin"
 
           # App-local VC++ runtime so the folder runs without the redistributable.
-          $crtCandidates = @(
-            (Join-Path $env:VCToolsInstallDir "..\..\Redist\MSVC")
-          ) | Where-Object { Test-Path $_ }
+          $crtCandidates = @()
+          if ($env:VCToolsInstallDir) {
+            $crtCandidates += (Join-Path $env:VCToolsInstallDir "..\..\Redist\MSVC")
+          }
+          $crtCandidates = @($crtCandidates | Where-Object { Test-Path $_ })
           $crt = $null
           foreach ($root in $crtCandidates) {
             $crt = Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue |
@@ -163,13 +171,14 @@ jobs:
             if ($crt) { break }
           }
           if ($crt) {
-            $crtBin = Join-Path $crt.FullName "x64\Microsoft.VC143.CRT"
-            if (-not (Test-Path $crtBin)) {
-              $crtBin = Get-ChildItem -Path (Join-Path $crt.FullName "x64") -Directory |
+            $x64Root = Join-Path $crt.FullName "x64"
+            $crtBin = $null
+            if (Test-Path $x64Root) {
+              $crtBin = Get-ChildItem -Path $x64Root -Directory -ErrorAction SilentlyContinue |
                 Where-Object { $_.Name -like 'Microsoft.VC14*.CRT' } |
-                Select-Object -First 1 -ExpandProperty FullName
+                Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
             }
-            if ($crtBin -and (Test-Path $crtBin)) {
+            if ($crtBin) {
               Copy-Item "$crtBin\*.dll" -Destination $stage
               Write-Host "bundled VC++ CRT from $crtBin"
             }
