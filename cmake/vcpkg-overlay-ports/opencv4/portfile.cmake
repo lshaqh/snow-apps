@@ -1,12 +1,14 @@
 set(USE_QT_VERSION "6")
 
 if(VCPKG_TARGET_IS_WINDOWS)
+    # OpenCV is linked into the executable directly, so its CRT must match the
+    # consumer: the release line links the static Qt kit, whose objects use the
+    # static CRT even in the debug preset, while a build against the shared Qt
+    # kit is compiled with /MD. The static triplet already pins "static" and the
+    # dynamic triplet pins "dynamic", so the triplet decides and nothing is
+    # forced here. Forcing it made every OpenCV archive disagree with a /MD
+    # build and the final link died with LNK2038 across ~300 symbols.
     vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
-    # Snow Shot links the static Qt kit and therefore uses the static CRT even
-    # in its debug preset. OpenCV is linked into that executable directly, so
-    # the library must match the static CRT or every std::string/std::vector
-    # returned by the decoders would cross CRT heap boundaries.
-    set(VCPKG_CRT_LINKAGE static)
 endif()
 
 # fix to get version from eigen after v3.4.0
