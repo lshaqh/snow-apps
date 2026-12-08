@@ -134,16 +134,23 @@ jobs:
           Copy-Item $exe.FullName -Destination $stage
           Copy-Item "LICENSE.md" -Destination $stage
 
-          # Dynamic vcpkg runtime (ffmpeg, opencv, libheif, libjxl, ...).
-          $vcpkgBin = ".tools\vcpkg\installed\dynamic\bin"
-          if (Test-Path $vcpkgBin) {
-            $copied = 0
-            Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File |
-              ForEach-Object { Copy-Item $_.FullName -Destination $stage; $copied += 1 }
-            Write-Host "bundled $copied vcpkg runtime DLL(s)"
-          } else {
-            throw "vcpkg runtime directory not found: $vcpkgBin"
-          }
+          # Helper executables built next to the app (the OCR child process).
+          Get-ChildItem -Path $exe.Directory -Filter "*.exe" -File |
+            Where-Object { $_.FullName -ne $exe.FullName } |
+            ForEach-Object { Copy-Item $_.FullName -Destination $stage; Write-Host "bundled $($_.Name)" }
+
+          # Dynamic vcpkg runtime (ffmpeg, libheif, libjxl, ...). Packages live
+          # under the triplet directory of the variant install root.
+          $vcpkgRoot = ".tools\vcpkg\installed\dynamic"
+          $vcpkgBin = Get-ChildItem -Path $vcpkgRoot -Directory -Recurse -Depth 2 -ErrorAction SilentlyContinue |
+            Where-Object { (Test-Path (Join-Path $_.FullName "bin")) -and $_.Name -like "*-windows*" } |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $vcpkgBin) { $vcpkgBin = Join-Path $vcpkgRoot "x64-windows\bin" }
+          if (-not (Test-Path $vcpkgBin)) { throw "vcpkg runtime directory not found under $vcpkgRoot" }
+          $copied = 0
+          Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File |
+            ForEach-Object { Copy-Item $_.FullName -Destination $stage; $copied += 1 }
+          Write-Host "bundled $copied vcpkg runtime DLL(s) from $vcpkgBin"
 
           # App-local VC++ runtime so the folder runs without the redistributable.
           $crtCandidates = @(
