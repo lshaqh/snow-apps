@@ -328,22 +328,23 @@ jobs:
           $size = [math]::Round((Get-Item 'snow-shot-win64-portable.zip').Length / 1MB, 1)
           $hash = (Get-Content 'snow-shot-win64-portable.zip.sha256' -Raw).Split(' ')[0]
           $notes = @"
-          Snow Shot 便携版，由 GitHub Actions 在 `windows-2025-vs2026` 上编译
-          （动态 Qt 6.12.0 + 动态 vcpkg），源码 ``$env:GITHUB_SHA``。
+          Snow Shot 便携版，由 GitHub Actions 在 windows-2025-vs2026 上编译
+          （动态 Qt 6.12.0 + 动态 vcpkg），源码 $env:GITHUB_SHA。
 
-          **含录屏“停止即预览”改动**：点停止后不再直接把录像写进录制目录，而是就地
+          **含录屏"停止即预览"改动**：点停止后不再直接把录像写进录制目录，而是就地
           回放，可拖动/变速/裁剪，点「Save to file」另存到自选目录，另存成功后清掉
           录制目录里的暂存文件。不想这样就把设置项
-          ``screen_recording/preview_after_recording_ends`` 改成 false。
+          screen_recording/preview_after_recording_ends 改成 false。
 
-          包内容：``snow_shot.exe`` + 图片编解码后端 DLL、OCR 子进程、MCP 桥、更新服务、
+          包内容：snow_shot.exe 及图片编解码后端 DLL、OCR 子进程、MCP 桥、更新服务、
           crashpad handler；文字识别离线资源（OCR 运行时 + PP-OCRv6 Small 模型，
-          按清单 SHA-256 校验）；微信二维码模型、快门音；Qt 6.12.0 运行时与插件、
+          按清单 SHA-256 校验）；微信二维码模型、相机快门音；Qt 6.12.0 运行时与插件、
           vcpkg 运行时 DLL、VC++ 运行库。
 
-          解压后**整目录**使用，双击 ``snow_shot.exe``；不要只拷 exe。
+          用法：解压后**整目录**使用，双击 snow_shot.exe；不要只拷 exe
+          （snow_shot_image_codec_backend.dll 是延迟加载的，缺了进程起不来）。
 
-          - 体积 $size MB，sha256 ``$hash``（见同名 .sha256 文件）。
+          - 体积 $size MB，sha256 $hash（同名 .sha256 文件）。
           - 动态链接构建，比官方静态 Qt + NSIS 包大；不是签名发布件。
           - 未附带 tiny / medium OCR 模型。
           "@
