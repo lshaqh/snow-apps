@@ -184,6 +184,18 @@
             <translation>%1x</translation>
         </message>
         <message>
+            <source>Loop playback</source>
+            <translation>Loop playback</translation>
+        </message>
+        <message>
+            <source>Loop playback: off</source>
+            <translation>Loop playback: off</translation>
+        </message>
+        <message>
+            <source>Loop playback: on</source>
+            <translation>Loop playback: on</translation>
+        </message>
+        <message>
             <source>Pause</source>
             <translation>Pause</translation>
         </message>
