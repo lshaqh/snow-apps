@@ -259,7 +259,7 @@ jobs:
           $required = @(
             "snow_shot.exe",
             "snow_shot_image_codec_backend.dll",
-            "snow_ocr_process.exe",
+            "snow-ocr-process.exe",
             "snow-shot-mcp.exe",
             "snow-shot-updater.exe",
             "assets\qrcode\detect.caffemodel",
