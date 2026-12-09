@@ -17,7 +17,7 @@ on:
         type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: snow-shot-windows-portable-${{ github.ref }}
@@ -125,26 +125,74 @@ jobs:
         run: |
           . ./scripts/snow-build-environment.ps1
           Add-SnowMsvcToolsToPath -Architecture x64 | Out-Null
+          $env:Path = "$env:QT_ROOT_DIR\bin;$env:Path"
 
-          $exe = Get-ChildItem -Path "build\windows-msvc-performance" -Filter "snow_shot.exe" -Recurse -File |
+          $build = "build\windows-msvc-performance"
+          $exe = Get-ChildItem -Path $build -Filter "snow_shot.exe" -Recurse -File |
             Where-Object { $_.FullName -notmatch '\\tests?\\' } |
             Select-Object -First 1
           if (-not $exe) { throw 'snow_shot.exe was not produced.' }
+          $exeDir = $exe.Directory
           Write-Host "application: $($exe.FullName) $([math]::Round($exe.Length/1MB,1)) MB"
 
           $stage = "dist\snow-shot-win64"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item $exe.FullName -Destination $stage
           Copy-Item "LICENSE.md" -Destination $stage
 
-          # Helper executables built next to the app (the OCR child process).
-          Get-ChildItem -Path $exe.Directory -Filter "*.exe" -File |
-            Where-Object { $_.FullName -ne $exe.FullName } |
+          # Every binary that sits next to the app in the build tree: the image
+          # codec backend DLL (delay-loaded, so a missing one only shows up when
+          # Windows starts the process), the OCR child process, the MCP bridge,
+          # the updater and crashpad's handler. Enumerating the directory instead
+          # of naming files keeps a lazily loaded DLL from going missing again.
+          Get-ChildItem -Path $exeDir -File |
+            Where-Object { $_.Extension -in '.exe', '.dll' } |
             ForEach-Object { Copy-Item $_.FullName -Destination $stage; Write-Host "bundled $($_.Name)" }
+
+          # Assets the runtime resolves relative to the executable.
+          $assetStage = Join-Path $stage "assets"
+          New-Item -ItemType Directory -Force -Path $assetStage | Out-Null
+          $exeAssets = Join-Path $exeDir "assets"
+          if (Test-Path $exeAssets) {
+            Get-ChildItem -Path $exeAssets -Directory |
+              ForEach-Object { Copy-Item $_.FullName -Destination $assetStage -Recurse -Force }
+          }
+          $qrModels = "artifacts\qr-models-wechat"
+          if (-not (Test-Path $qrModels)) { throw "WeChat QR models are missing: $qrModels" }
+          $qrDestination = Join-Path $assetStage "qrcode"
+          if (Test-Path $qrDestination) { Remove-Item $qrDestination -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $qrDestination | Out-Null
+          Copy-Item (Join-Path $qrModels "*") -Destination $qrDestination -Force
+          $shutter = "snow_shot\resources\audios\camera_shutter.mp3"
+          if (Test-Path $shutter) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $stage "audios") | Out-Null
+            Copy-Item $shutter -Destination (Join-Path $stage "audios\camera_shutter.mp3")
+          }
+
+          # OCR payload: the standalone runtime plus the PP-OCRv6 Small model.
+          # Staged by the repository's own script so the pinned SHA-256 checks and
+          # the runtimes/<version>/<platform> + models/<id> layout stay
+          # authoritative. A partial payload is a hard failure here: shipping a
+          # package whose text recognition silently reports "components could not
+          # be prepared" is worse than not shipping one.
+          $ocrDestination = Join-Path $assetStage "ocr"
+          cmake -D "SNOW_OCR_ASSET_MANIFEST=$pwd\snow_shot\packaging\snow-shot-ocr-asset-manifest.json" `
+            -D "SNOW_OCR_PLATFORM=windows-x64" `
+            -D "SNOW_OCR_ARTIFACTS_DIR=$pwd\artifacts" `
+            -D "SNOW_OCR_DESTINATION=$ocrDestination" `
+            -P cmake\StageSnowShotOcrAssets.cmake
+          if ($LASTEXITCODE -ne 0) { throw 'OCR asset staging failed.' }
+          $ocrRuntimes = @(Get-ChildItem -Path (Join-Path $ocrDestination "runtimes") -Recurse -Filter "*.exe" -File -ErrorAction SilentlyContinue)
+          $ocrModelFiles = @(Get-ChildItem -Path (Join-Path $ocrDestination "models") -Recurse -Filter "*.onnx" -File -ErrorAction SilentlyContinue)
+          if ($ocrRuntimes.Count -lt 1 -or $ocrModelFiles.Count -lt 2) {
+            throw "OCR payload is incomplete (runtimes=$($ocrRuntimes.Count), models=$($ocrModelFiles.Count)); text recognition would be unavailable."
+          }
+          Write-Host "OCR payload: $($ocrRuntimes.Count) runtime exe, $($ocrModelFiles.Count) model file(s)"
 
           # Dynamic vcpkg runtime (ffmpeg, libheif, libjxl, ...). Packages install
           # into <variant>/<triplet>/bin, so the DLLs sit one level below the
-          # triplet directory itself.
+          # triplet directory itself. The upstream release links these statically;
+          # this build cannot, so they travel with the package.
           $vcpkgRoot = ".tools\vcpkg\installed\dynamic"
           $vcpkgBin = @(
             (Join-Path $vcpkgRoot "x64-windows\bin")
@@ -155,7 +203,7 @@ jobs:
           if (-not $vcpkgBin) { throw "vcpkg runtime directory not found under $vcpkgRoot" }
           $dlls = @(Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File)
           if ($dlls.Count -eq 0) { throw "no runtime DLLs found in $vcpkgBin" }
-          $dlls | ForEach-Object { Copy-Item $_.FullName -Destination $stage }
+          $dlls | ForEach-Object { Copy-Item $_.FullName -Destination $stage -Force }
           Write-Host "bundled $($dlls.Count) vcpkg runtime DLL(s) from $vcpkgBin"
 
           # App-local VC++ runtime so the folder runs without the redistributable.
@@ -197,21 +245,55 @@ jobs:
             "$stage\snow_shot.exe"
           if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed.' }
 
-          $readme = @"
-          Snow Shot 便携版（自建，2026-12-07 录屏“停止即预览”改动）
-          ==========================================================
+          # windeployqt copies every Qt translation; the application ships its own
+          # catalogs, so keep only the three Qt locales the project supports.
+          $translations = Join-Path $stage "translations"
+          if (Test-Path $translations) {
+            Get-ChildItem -Path $translations -Filter "qt_*.qm" -File |
+              Where-Object { $_.Name -notin @("qt_en.qm", "qt_zh_CN.qm", "qt_zh_TW.qm") } |
+              Remove-Item -Force
+          }
 
-          运行：双击 snow_shot.exe。首次启动可能需要允许防火墙/托盘图标。
+          # Final gate: everything the application loads at startup or on first
+          # use of a feature must be present before the archive is built.
+          $required = @(
+            "snow_shot.exe",
+            "snow_shot_image_codec_backend.dll",
+            "snow_ocr_process.exe",
+            "snow-shot-mcp.exe",
+            "snow-shot-updater.exe",
+            "assets\qrcode\detect.caffemodel",
+            "assets\qrcode\sr.caffemodel",
+            "assets\ocr\asset-manifest.json"
+          )
+          $missing = @($required | Where-Object { -not (Test-Path (Join-Path $stage $_)) })
+          if ($missing.Count -gt 0) { throw "package is missing: $($missing -join ', ')" }
+          Write-Host "package: $((Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB before compression"
+
+          $readme = @"
+          Snow Shot 便携版（自建，含录屏“停止即预览”改动）
+          =================================================
+
+          运行：解压后双击 snow_shot.exe（保持同目录的 DLL、plugins、assets 不动）。
+          snow_shot_image_codec_backend.dll 缺一个都起不来，所以不要只拷贝 exe。
+
           本次改动：点击停止录制后不再直接把录像落到录制目录，而是就地显示录像、
           自动播放，可拖动进度/变速/裁剪，点「Save to file」另存到自选目录；
           另存成功后录制目录里的暂存文件会被清掉。
 
+          随包内容
+          --------
+          * 图片编解码后端 DLL、OCR 子进程、MCP 桥、更新服务、crashpad handler。
+          * 文字识别离线资源：OCR 运行时 + PP-OCRv6 Small 模型（assets\ocr，
+            已按清单 SHA-256 校验）；未附带 tiny / medium 模型。
+          * 微信二维码模型（assets\qrcode）、相机快门音（audios）。
+          * Qt 6.12.0 运行时与插件、vcpkg 运行时 DLL、VC++ 运行库。
+
           说明
           ----
-          * 这是用动态 Qt 6.12.0 + 动态 vcpkg 依赖在本仓库源码上构建的便携版，
-            不是项目官方的静态 Qt + NSIS 安装包，也不是签名发布件。
+          * 这是用动态 Qt 6.12.0 + 动态 vcpkg 依赖编译的便携版，不是项目官方的
+            静态 Qt + NSIS 安装包，也不是签名发布件，体积因此比官方包大。
           * 构建源：${{ github.repository }}@${{ github.sha }}（分支 ${{ github.ref_name }}）。
-          * OCR 运行时资源未随包附带，OCR 相关功能可能不可用；其余功能不受影响。
           * 若提示缺少运行库，安装 VC++ 2015-2022 Redistributable (x64) 即可。
 
           许可证：GPL-3.0-or-later，详见 LICENSE.md。
@@ -234,6 +316,41 @@ jobs:
             snow-shot-win64-portable.zip.sha256
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Publish the portable package as a release
+        if: success()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $short = $env:GITHUB_SHA.Substring(0, 7)
+          $tag = "portable-${{ github.run_number }}"
+          $size = [math]::Round((Get-Item 'snow-shot-win64-portable.zip').Length / 1MB, 1)
+          $hash = (Get-Content 'snow-shot-win64-portable.zip.sha256' -Raw).Split(' ')[0]
+          $notes = @"
+          Snow Shot 便携版，由 GitHub Actions 在 `windows-2025-vs2026` 上编译
+          （动态 Qt 6.12.0 + 动态 vcpkg），源码 ``$env:GITHUB_SHA``。
+
+          **含录屏“停止即预览”改动**：点停止后不再直接把录像写进录制目录，而是就地
+          回放，可拖动/变速/裁剪，点「Save to file」另存到自选目录，另存成功后清掉
+          录制目录里的暂存文件。不想这样就把设置项
+          ``screen_recording/preview_after_recording_ends`` 改成 false。
+
+          包内容：``snow_shot.exe`` + 图片编解码后端 DLL、OCR 子进程、MCP 桥、更新服务、
+          crashpad handler；文字识别离线资源（OCR 运行时 + PP-OCRv6 Small 模型，
+          按清单 SHA-256 校验）；微信二维码模型、快门音；Qt 6.12.0 运行时与插件、
+          vcpkg 运行时 DLL、VC++ 运行库。
+
+          解压后**整目录**使用，双击 ``snow_shot.exe``；不要只拷 exe。
+
+          - 体积 $size MB，sha256 ``$hash``（见同名 .sha256 文件）。
+          - 动态链接构建，比官方静态 Qt + NSIS 包大；不是签名发布件。
+          - 未附带 tiny / medium OCR 模型。
+          "@
+          gh release create $tag "snow-shot-win64-portable.zip" "snow-shot-win64-portable.zip.sha256" `
+            --title "Snow Shot 便携版 build ${{ github.run_number }} ($short)" `
+            --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
 
       - name: Upload build logs
         if: always()
