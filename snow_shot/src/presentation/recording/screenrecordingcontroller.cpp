@@ -1589,7 +1589,10 @@ struct ScreenRecordingController::Impl {
         trimSession = new RecordingTrimSession(areaWindow, toolbarWindow, &owner);
         trimSession->reportError = [this](const QString& error) { showError(error); };
         trimSession->exported = [this, session = trimSession](const QString& path) {
-            if (trimSession == session)
+            // Saving from the post-stop preview keeps the clip on screen so the
+            // take can still be replayed, copied or saved somewhere else. Only
+            // explicit trim/export sessions follow the auto-exit preference.
+            if (trimSession == session && !trimSourceTransient)
                 autoExitAfterRecordingEnds();
             notifyExportCompleted(path);
         };

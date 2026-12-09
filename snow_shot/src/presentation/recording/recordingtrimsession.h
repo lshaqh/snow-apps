@@ -66,6 +66,8 @@ class RecordingTrimSession final : public QObject {
     void seek(int frame, bool play);
     void togglePlayback();
     void setSpeed(quint32 percent);
+    void setLoopPlayback(bool enabled);
+    [[nodiscard]] bool atPlaybackEnd() const;
     void setBusy(bool busy);
     void finishExport(bool ok, const QString& error, bool canceled = false);
     void publish();
@@ -115,6 +117,10 @@ class RecordingTrimSession final : public QObject {
     bool m_savedToDestination = false;
     bool m_previewFailed = false;
     bool m_playing = false;
+    // Loop replay restarts the current trim selection whenever playback reaches
+    // its last frame, so a take can be reviewed without touching the controls.
+    bool m_loopPlayback = false;
+    bool m_prevPlaying = false;
     QPointer<RecordingRenderDialog> m_dialog;
     double m_percent = 0;
 };

@@ -606,6 +606,9 @@ class RecordingSettings final {
     bool setStartDelaySeconds(int seconds) const;
     [[nodiscard]] QString videoSaveDirectory() const;
     bool setVideoSaveDirectory(const QString& directory) const;
+    // Folder chosen in the last "Save to file" of the recording preview.
+    [[nodiscard]] QString lastExportDirectory() const;
+    bool setLastExportDirectory(const QString& directory) const;
     [[nodiscard]] QString videoFilenameFormat() const;
     bool setVideoFilenameFormat(const QString& format) const;
 };

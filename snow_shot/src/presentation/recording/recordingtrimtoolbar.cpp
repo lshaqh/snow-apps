@@ -72,6 +72,20 @@ RecordingTrimToolbar::RecordingTrimToolbar(QWidget* parent) : ScreenshotToolbarP
         if (playbackToggleRequested)
             playbackToggleRequested();
     });
+    m_loop = new adqt::widgets::AdButton(this);
+    m_loop->setObjectName(QStringLiteral("screenRecordingTrimLoop"));
+    m_loop->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
+    m_loop->setShape(adqt::widgets::AdButton::Shape::Rounded);
+    m_loop->setFocusPolicy(Qt::StrongFocus);
+    m_loop->setReferenceIconSize({IconSize, IconSize});
+    m_loop->setCursor(Qt::PointingHandCursor);
+    m_loop->setCheckable(true);
+    m_loop->setCheckedUsesActiveStyle(true);
+    connect(m_loop, &adqt::widgets::AdButton::clicked, this, [this] {
+        setLoopEnabled(m_loop->isChecked());
+        if (loopChanged)
+            loopChanged(m_loopEnabled);
+    });
     m_speed = new adqt::widgets::AdSelect(this);
     m_speed->setObjectName(QStringLiteral("screenRecordingTrimSpeed"));
     m_speed->setMode(adqt::widgets::AdSelect::Mode::Single);
@@ -130,6 +144,7 @@ void RecordingTrimToolbar::commitControlScale(const adqt::widgets::AdControlScal
     setPanelScale(m_scale);
     m_replay->commitControlScale(context);
     m_playPause->commitControlScale(context);
+    m_loop->commitControlScale(context);
     m_speed->commitControlScale(context);
     m_speed->setPopupWidth(qRound(96 * m_scale));
     setFixedSize(sizeHint());
@@ -177,6 +192,31 @@ void RecordingTrimToolbar::setPlaying(bool playing) {
 }
 void RecordingTrimToolbar::setPlaybackAvailable(bool available) {
     m_playPause->setEnabled(available);
+    m_loop->setEnabled(available);
+}
+void RecordingTrimToolbar::setLoopEnabled(bool enabled) {
+    m_loopEnabled = enabled;
+    if (m_loop->isChecked() != enabled) {
+        const QSignalBlocker blocker(m_loop);
+        m_loop->setChecked(enabled);
+    }
+    updateLoopControl();
+}
+bool RecordingTrimToolbar::loopEnabled() const {
+    return m_loopEnabled;
+}
+void RecordingTrimToolbar::updateLoopControl() {
+    const auto scheme = snow_shot::presentation::styles::generateThemeColorScheme();
+    m_loop->setIconRef(adqt::icons::antd::outlined::Retweet(
+        m_loopEnabled ? adqt::icons::IconColors::primary(scheme.map.colorPrimary)
+                      : adqt::icons::IconColors{}));
+    m_loop->setToolTip(trimText(m_loopEnabled
+                                    ? QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Loop playback: on")
+                                    : QT_TRANSLATE_NOOP("RecordingTrimToolbar",
+                                                        "Loop playback: off")));
+    m_loop->setAccessibleName(
+        trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Loop playback")));
+    m_loop->setAccessibleDescription(m_loop->toolTip());
 }
 void RecordingTrimToolbar::updatePlaybackControl() {
     m_playPause->setIconRef(m_playing ? adqt::icons::antd::outlined::PauseCircle()
@@ -187,7 +227,8 @@ void RecordingTrimToolbar::updatePlaybackControl() {
     m_playPause->setAccessibleName(m_playPause->toolTip());
 }
 QRectF RecordingTrimToolbar::trackRect() const {
-    const qreal left = HorizontalMargin + 2 * ControlSize + SpeedWidth + 3 * TrackGap + HandleWidth;
+    const qreal left =
+        HorizontalMargin + 3 * ControlSize + SpeedWidth + 4 * TrackGap + HandleWidth;
     const qreal right = HorizontalMargin + HandleWidth;
     return {left, (height() / m_scale - RailHeight) / 2.0, width() / m_scale - left - right,
             RailHeight};
@@ -221,7 +262,9 @@ void RecordingTrimToolbar::layoutHandles() {
     m_replay->setGeometry(qRound(HorizontalMargin * m_scale), top, controlSize, controlSize);
     m_playPause->setGeometry(qRound((HorizontalMargin + ControlSize + TrackGap) * m_scale), top,
                              controlSize, controlSize);
-    m_speed->setGeometry(qRound((HorizontalMargin + 2 * ControlSize + 2 * TrackGap) * m_scale), top,
+    m_loop->setGeometry(qRound((HorizontalMargin + 2 * ControlSize + 2 * TrackGap) * m_scale), top,
+                        controlSize, controlSize);
+    m_speed->setGeometry(qRound((HorizontalMargin + 3 * ControlSize + 3 * TrackGap) * m_scale), top,
                          qRound(SpeedWidth * m_scale), controlSize);
     if (!m_boundary)
         return;
@@ -239,6 +282,7 @@ void RecordingTrimToolbar::resizeEvent(QResizeEvent*) {
 }
 void RecordingTrimToolbar::retranslate() {
     updatePlaybackControl();
+    updateLoopControl();
     m_replay->setToolTip(trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Replay")));
     m_replay->setAccessibleName(m_replay->toolTip());
     const quint32 percent = speedPercent() ? speedPercent() : 100;

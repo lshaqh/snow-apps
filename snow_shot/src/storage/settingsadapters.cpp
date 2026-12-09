@@ -2277,6 +2277,14 @@ bool RecordingSettings::setVideoSaveDirectory(const QString& directory) const {
     return cache().setValue(QStringLiteral("screen_recording/video_save_directory"), directory);
 }
 
+QString RecordingSettings::lastExportDirectory() const {
+    return cache().value(QStringLiteral("screen_recording/last_export_directory")).toString();
+}
+
+bool RecordingSettings::setLastExportDirectory(const QString& directory) const {
+    return cache().setValue(QStringLiteral("screen_recording/last_export_directory"), directory);
+}
+
 QString RecordingSettings::videoFilenameFormat() const {
     return cache().value(QStringLiteral("screen_recording/video_filename_format")).toString();
 }

@@ -12,6 +12,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -69,6 +70,7 @@ RecordingTrimSession::RecordingTrimSession(ScreenRecordingAreaWindow* area,
         seek(preview, false);
     };
     m_panel->speedChanged = [this](quint32 percent) { setSpeed(percent); };
+    m_panel->loopChanged = [this](bool enabled) { setLoopPlayback(enabled); };
     m_timer.setInterval(16);
     connect(&m_timer, &QTimer::timeout, this, [this] { poll(); });
 }
@@ -183,6 +185,27 @@ void RecordingTrimSession::togglePlayback() {
     }
     seek(static_cast<int>(frame), !m_playing);
 }
+void RecordingTrimSession::setLoopPlayback(bool enabled) {
+    m_loopPlayback = enabled;
+    if (!m_panel)
+        return;
+    if (m_panel->loopEnabled() != enabled)
+        m_panel->setLoopEnabled(enabled);
+    // Enabling loop while the preview already sits on the last frame would
+    // otherwise wait for a stop that has already happened.
+    if (enabled && ready() && !m_detached && !m_playing && atPlaybackEnd())
+        seek(static_cast<int>(m_first), true);
+}
+
+bool RecordingTrimSession::atPlaybackEnd() const {
+    if (!m_clip || m_end <= m_first)
+        return false;
+    // The preview stops once it reaches the last frame of the selection. Treat
+    // entering that frame as the end so loop replay does not depend on whether
+    // the stop reports the frame start or the range boundary.
+    return m_position >= snow_recording_clip_boundary(m_clip, m_end - 1);
+}
+
 void RecordingTrimSession::setSpeed(quint32 percent) {
     if (!ready() || m_detached || percent == m_speedPercent)
         return;
@@ -289,9 +312,17 @@ void RecordingTrimSession::poll() {
         m_area->setPreviewFrame(frame);
         m_position = preview.position_us;
         m_playing = preview.playing != 0;
+        // Loop replay restarts the selection as soon as playback runs off its
+        // end. The previous frame state keeps an explicit pause untouched.
+        const bool reachedEnd = m_loopPlayback && m_prevPlaying && !m_playing && atPlaybackEnd();
         m_panel->setPosition(preview.position_us);
         m_panel->setPlaying(m_playing);
         m_timer.setInterval(preview.playing ? 16 : 100);
+        m_prevPlaying = m_playing;
+        if (reachedEnd) {
+            seek(static_cast<int>(m_first), true);
+            return;
+        }
     } else if (lease)
         snow_recording_clip_frame_destroy(lease);
     const QString error = nativeText([this](char* data, size_t capacity) {
@@ -319,9 +350,17 @@ void RecordingTrimSession::exportClip(bool save) {
     if (save) {
         const QString suffix = QFileInfo(m_outputPath).suffix();
         const QString filter = QStringLiteral("%1 (*.%2)").arg(suffix.toUpper(), suffix);
+        const QString suggested = nextOutput(m_outputPath, m_windowNames);
+        // Start in the folder of the previous save so repeated takes land in one
+        // place; fall back to the recording folder once that directory is gone.
+        QString startPath = suggested;
+        const QString lastDirectory =
+            snow_shot::storage::RecordingSettings().lastExportDirectory();
+        if (!lastDirectory.isEmpty() && QFileInfo(lastDirectory).isDir())
+            startPath = QDir(lastDirectory).filePath(QFileInfo(suggested).fileName());
         QFileDialog dialog(m_area,
                            trimText(QT_TRANSLATE_NOOP("RecordingTrimSession", "Save to file")),
-                           nextOutput(m_outputPath, m_windowNames), filter);
+                           startPath, filter);
         dialog.setAcceptMode(QFileDialog::AcceptSave);
         dialog.setDefaultSuffix(suffix);
         // The dialog resolves the default suffix before confirming replacement.
@@ -430,8 +469,12 @@ void RecordingTrimSession::finishExport(bool ok, const QString& error, bool canc
            !ok && !canceled ? QtWarningMsg : QtInfoMsg);
     m_publication.reset();
     m_phase = Phase::Trimming;
-    if (ok && !m_copy && !m_destination.isEmpty())
+    if (ok && !m_copy && !m_destination.isEmpty()) {
         m_savedToDestination = true;
+        // Remember the chosen folder so the next save starts there.
+        snow_shot::storage::RecordingSettings().setLastExportDirectory(
+            QFileInfo(m_destination).absolutePath());
+    }
     if (m_dialog) {
         delete m_dialog;
         m_dialog = nullptr;

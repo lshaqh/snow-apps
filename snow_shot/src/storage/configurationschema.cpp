@@ -1194,6 +1194,10 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      &kSchemaRange12},
     {u"screen_recording/video_save_directory",
      factoryDefault(SchemaDefaultFactory::MoviesDirectory), ConfigurationValueKind::String},
+    // Last folder picked in the recording save dialog; empty means "start at the
+    // recording directory". Remembering it keeps repeated saves in one place.
+    {u"screen_recording/last_export_directory", stringDefault(u""),
+     ConfigurationValueKind::String},
     {u"screen_recording/video_filename_format",
      stringDefault(u"SnowShot_Video_{YYYY-MM-DD_HH-mm-ss}"), ConfigurationValueKind::String},
     {u"drawing/automatically_select_newly_created_elements", booleanDefault(false),

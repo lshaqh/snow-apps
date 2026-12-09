@@ -184,6 +184,18 @@
             <translation>%1x</translation>
         </message>
         <message>
+            <source>Loop playback</source>
+            <translation>循环播放</translation>
+        </message>
+        <message>
+            <source>Loop playback: off</source>
+            <translation>循环播放：关</translation>
+        </message>
+        <message>
+            <source>Loop playback: on</source>
+            <translation>循环播放：开</translation>
+        </message>
+        <message>
             <source>Pause</source>
             <translation>暂停</translation>
         </message>

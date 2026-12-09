@@ -1702,6 +1702,16 @@
       "allowedStringValues": [],
       "defaultJsonType": 3,
       "defaultStringIsNull": false,
+      "defaultValue": "",
+      "integerRange": null,
+      "key": "screen_recording/last_export_directory",
+      "maximumListItems": -1,
+      "valueKind": "String"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 3,
+      "defaultStringIsNull": false,
       "defaultValue": "SnowShot_Video_{YYYY-MM-DD_HH-mm-ss}",
       "integerRange": null,
       "key": "screen_recording/video_filename_format",

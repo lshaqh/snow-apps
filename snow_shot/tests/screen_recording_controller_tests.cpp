@@ -3757,6 +3757,7 @@ void prepareWebcamSettings(bool enabled) {
              {QStringLiteral("screen_recording/enable_system_audio"), false},
              {QStringLiteral("screen_recording/post_processing_enabled"), false},
              {QStringLiteral("screen_recording/start_delay_seconds"), 0},
+             {QStringLiteral("screen_recording/last_export_directory"), QString()},
              {QStringLiteral("screen_recording/auto_exit_after_recording_ends"), false}}),
         "prepare an isolated webcam-only recording");
 }
