@@ -2227,6 +2227,14 @@ bool RecordingSettings::setShowStatusPrompts(bool enabled) const {
     return cache().setValue(QStringLiteral("screen_recording/show_status_prompts"), enabled);
 }
 
+bool RecordingSettings::previewWhileRecording() const {
+    return cache().value(QStringLiteral("screen_recording/preview_while_recording")).toBool();
+}
+
+bool RecordingSettings::setPreviewWhileRecording(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/preview_while_recording"), enabled);
+}
+
 bool RecordingSettings::autoExitAfterRecordingEnds() const {
     return cache()
         .value(QStringLiteral("screen_recording/auto_exit_after_recording_ends"))

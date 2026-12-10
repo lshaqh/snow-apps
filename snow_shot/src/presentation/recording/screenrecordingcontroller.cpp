@@ -2422,8 +2422,12 @@ struct ScreenRecordingController::Impl {
             startScheduled || recordingSession != nullptr ||
             sessionStatus.state() != ScreenshotToolPalette::RecordingState::Idle;
         if (recordingLive) {
-            if (!trimRequested)
-                uiSession->preview->setEligible(true);
+            // Turning this off trades the live trail for a lighter take: the
+            // region falls back to the bare desktop and the encoded file keeps
+            // the effects regardless.
+            uiSession->preview->setEligible(
+                !trimRequested &&
+                snow_shot::storage::RecordingSettings().previewWhileRecording());
             return;
         }
         const bool eligible = !trimRequested && recordingOptionsEditable();

@@ -4199,6 +4199,14 @@
             <translation>顯示原圖預覽</translation>
         </message>
         <message>
+            <source>Keep the mouse trail, click rings and keystrokes visible on the capture area while recording. Turn off to save CPU; the recorded video still contains them</source>
+            <translation>錄製過程中在擷取區域保持顯示滑鼠軌跡、點擊圓環和按鍵提示。關閉可降低 CPU 佔用，錄製出的影片中仍然包含這些特效</translation>
+        </message>
+        <message>
+            <source>Show pointer effects while recording</source>
+            <translation>錄製時顯示指標特效</translation>
+        </message>
+        <message>
             <source>Show recording status prompts</source>
             <translation>顯示錄製狀態提示</translation>
         </message>

@@ -594,6 +594,10 @@ class RecordingSettings final {
     bool setAutoHideToolbar(bool enabled) const;
     [[nodiscard]] bool showStatusPrompts() const;
     bool setShowStatusPrompts(bool enabled) const;
+    // Keep the composited preview (pointer trail, click rings, keystrokes) on the
+    // capture region while a recording is running.
+    [[nodiscard]] bool previewWhileRecording() const;
+    bool setPreviewWhileRecording(bool enabled) const;
     [[nodiscard]] bool autoExitAfterRecordingEnds() const;
     bool setAutoExitAfterRecordingEnds(bool enabled) const;
     [[nodiscard]] bool previewAfterRecordingEnds() const;

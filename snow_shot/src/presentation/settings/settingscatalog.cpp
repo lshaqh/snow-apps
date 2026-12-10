@@ -2412,6 +2412,18 @@ SettingsItemDefinition screenRecordingShowStatusPromptsItem() {
                       SettingsSwitchBinding::ScreenRecordingShowStatusPrompts);
 }
 
+SettingsItemDefinition screenRecordingPreviewWhileRecordingItem() {
+    return switchItem(
+        QStringLiteral("screen-recording.preview-while-recording"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Show pointer effects while recording"),
+        QT_TRANSLATE_NOOP("SettingsCatalog",
+                          "Keep the mouse trail, click rings and keystrokes visible on the capture "
+                          "area while recording. Turn off to save CPU; the recorded video still "
+                          "contains them"),
+        QStringLiteral("screen_recording/preview_while_recording"),
+        SettingsSwitchBinding::ScreenRecordingPreviewWhileRecording);
+}
+
 SettingsItemDefinition screenRecordingNotifyAfterExportCompletesItem() {
     return switchItem(QStringLiteral("screen-recording.notify-after-export-completes"),
                       QT_TRANSLATE_NOOP("SettingsCatalog", "Notify after export completes"),
@@ -4419,6 +4431,7 @@ constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingInt
     {screenRecordingNotifyAfterExportCompletesItem},
     {screenRecordingDeleteFilesOnRecordingCloseItem},
     {screenRecordingShowStatusPromptsItem},
+    {screenRecordingPreviewWhileRecordingItem},
 };
 
 constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
@@ -6432,6 +6445,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSwitchBinding::ScreenRecordingShowStatusPrompts:
                         expectedKey = QStringLiteral("screen_recording/show_status_prompts");
+                        break;
+                    case SettingsSwitchBinding::ScreenRecordingPreviewWhileRecording:
+                        expectedKey = QStringLiteral("screen_recording/preview_while_recording");
                         break;
                     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
                         expectedKey =

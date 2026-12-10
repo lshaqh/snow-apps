@@ -1186,6 +1186,10 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
     // straight into the configured output folder.
     {u"screen_recording/preview_after_recording_ends", booleanDefault(true),
      ConfigurationValueKind::Boolean},
+    // Keep the composited pointer effects on the capture region while a take
+    // runs. Off trades the live trail for a lower CPU load during recording.
+    {u"screen_recording/preview_while_recording", booleanDefault(true),
+     ConfigurationValueKind::Boolean},
     {u"screen_recording/notify_after_export_completes", booleanDefault(false),
      ConfigurationValueKind::Boolean},
     {u"screen_recording/delete_files_on_recording_close", booleanDefault(false),

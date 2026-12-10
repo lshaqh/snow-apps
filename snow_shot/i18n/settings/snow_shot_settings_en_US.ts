@@ -4199,6 +4199,14 @@
             <translation>Show original image preview</translation>
         </message>
         <message>
+            <source>Keep the mouse trail, click rings and keystrokes visible on the capture area while recording. Turn off to save CPU; the recorded video still contains them</source>
+            <translation>Keep the mouse trail, click rings and keystrokes visible on the capture area while recording. Turn off to save CPU; the recorded video still contains them</translation>
+        </message>
+        <message>
+            <source>Show pointer effects while recording</source>
+            <translation>Show pointer effects while recording</translation>
+        </message>
+        <message>
             <source>Show recording status prompts</source>
             <translation>Show recording status prompts</translation>
         </message>
