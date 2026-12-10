@@ -1,0 +1,370 @@
+name: Snow Shot 1.8.2 portable build
+
+# Builds upstream Snow Shot (mg-chao/snow-apps) at the audited 1.8.2 tag with the
+# official dynamic Qt 6.12.0 kit and the repository's dynamic vcpkg dependency
+# set, optionally layering this fork's recording patches on top, then publishes a
+# portable zip.
+#
+# The upstream tree is checked out instead of this fork: the fork stopped at
+# 1.5.0, and the features the user expects (table recognition, formula
+# recognition, the full OCR stack) only exist from 1.6 upwards. New behaviour is
+# carried as whole-file overlays rather than a git patch, so an upstream file
+# that drifts can never make `git apply` fail silently.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_overlay:
+        description: Overlay this fork's recording patches on top of upstream 1.8.2
+        default: true
+        type: boolean
+      with_vcpkg_cache:
+        description: Restore/save the vcpkg + cargo cache (first run is always cold)
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snow-shot-182-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and package (upstream 1.8.2, dynamic Qt 6.12.0)
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 360
+    steps:
+      - name: Toolchain inventory
+        shell: pwsh
+        run: |
+          Write-Host "runner: $env:RUNNER_OS / $env:RUNNER_NAME"
+          cmake --version | Select-Object -First 1
+          rustc --version
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            & $vswhere -latest -products * -property catalog_productDisplayVersion
+            $vsRoot = & $vswhere -latest -products * -property installationPath
+            Get-ChildItem -LiteralPath (Join-Path $vsRoot "VC\Tools\MSVC") -Directory |
+              Select-Object -ExpandProperty Name
+          }
+
+      - name: Check out upstream 1.8.2
+        uses: actions/checkout@v4
+        with:
+          repository: mg-chao/snow-apps
+          ref: v1.8.2_snow-shot
+          submodules: recursive
+
+      - name: Check out this fork (overlays and workflow)
+        uses: actions/checkout@v4
+        with:
+          path: patch-src
+
+      - name: Apply recording overlays
+        if: inputs.apply_overlay
+        shell: pwsh
+        run: |
+          $overlay = "patch-src\overlay"
+          if (-not (Test-Path $overlay)) { throw "overlay directory is missing: $overlay" }
+          Get-ChildItem -Path $overlay -Recurse -File | ForEach-Object {
+            $relative = $_.FullName.Substring((Resolve-Path $overlay).Path.Length + 1)
+            Write-Host "overlay: $relative"
+            Copy-Item $_.FullName -Destination $relative -Force
+          }
+          Write-Host "applied $((Get-ChildItem -Path $overlay -Recurse -File).Count) overlay file(s)"
+
+      - name: Install Qt 6.12.0 desktop kit (dynamic)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          dir: ${{ runner.workspace }}/qt
+          cache: true
+          aqtsource: git+https://github.com/jdpurcell/aqtinstall.git@6f0f842da47c744cdc814cd94da9828d934d7bf0
+
+      - name: Restore build caches
+        if: inputs.with_vcpkg_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .tools/vcpkg
+            snow-crates/target
+            snow_draw_engine_qt/target
+          key: snow-182-dynamic-${{ hashFiles('vcpkg.json', 'cmake/vcpkg-overlay-ports/**', 'cmake/vcpkg-overlay-triplets/**', 'snow-crates/Cargo.lock') }}
+          restore-keys: |
+            snow-182-dynamic-
+
+      - name: Bootstrap pinned vcpkg, Rust and dynamic dependencies
+        shell: pwsh
+        run: |
+          ./scripts/bootstrap.ps1 -Preset windows-msvc-performance -Architecture x64 `
+            -VcpkgVariants Dynamic -SkipQtValidation
+          if ($LASTEXITCODE -ne 0) { throw 'bootstrap failed.' }
+
+      - name: Save build caches
+        if: always() && inputs.with_vcpkg_cache
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .tools/vcpkg
+            snow-crates/target
+            snow_draw_engine_qt/target
+          key: snow-182-dynamic-${{ hashFiles('vcpkg.json', 'cmake/vcpkg-overlay-ports/**', 'cmake/vcpkg-overlay-triplets/**', 'snow-crates/Cargo.lock') }}-${{ github.run_id }}
+
+      - name: Configure and build snow_shot
+        shell: pwsh
+        run: |
+          . ./scripts/snow-build-environment.ps1
+          Add-SnowMsvcToolsToPath -Architecture x64 | Out-Null
+          $qt = $env:QT_ROOT_DIR
+          if (-not $qt) { throw 'QT_ROOT_DIR is not set by the Qt action.' }
+          Write-Host "Qt: $qt"
+          $env:Qt6_DIR = Join-Path $qt "lib\cmake\Qt6"
+          $env:QTDIR = $qt
+          $env:Path = "$(Join-Path $qt 'bin');$env:Path"
+
+          cmake --preset windows-msvc-performance `
+            "-DCMAKE_PREFIX_PATH=$qt" `
+            -DSNOW_APPS_QT_STATIC=OFF `
+            -DSNOW_APPS_BUILD_SNOW_SHOT_MINI=OFF `
+            -DSNOW_APPS_BUILD_TESTS=OFF `
+            -DSNOW_APPS_BUILD_BENCHMARKS=OFF
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
+
+          cmake --build --preset build-windows-msvc-performance --target snow_shot --parallel
+          if ($LASTEXITCODE -ne 0) { throw 'snow_shot build failed.' }
+
+      - name: Stage the portable package
+        shell: pwsh
+        run: |
+          . ./scripts/snow-build-environment.ps1
+          Add-SnowMsvcToolsToPath -Architecture x64 | Out-Null
+          $env:Path = "$env:QT_ROOT_DIR\bin;$env:Path"
+
+          $build = "build\windows-msvc-performance"
+          # The base preset turns the Mini edition on, and Mini compiles the table
+          # recognition, formula recognition, image conversion and translation
+          # providers out. Refuse to package a build that lost them.
+          $cache = Join-Path $build "CMakeCache.txt"
+          if (-not (Test-Path $cache)) { throw "CMakeCache.txt is missing: $cache" }
+          $edition = Select-String -Path $cache -Pattern '^SNOW_APPS_BUILD_SNOW_SHOT_MINI:BOOL=(.*)$'
+          if (-not $edition) { throw 'SNOW_APPS_BUILD_SNOW_SHOT_MINI is absent from the cache' }
+          if ($edition.Matches[0].Groups[1].Value -ne 'OFF') {
+            throw "refusing to package the Mini edition (SNOW_APPS_BUILD_SNOW_SHOT_MINI=$($edition.Matches[0].Groups[1].Value))"
+          }
+          Write-Host "edition: full (SNOW_APPS_BUILD_SNOW_SHOT_MINI=OFF)"
+
+          $exe = Get-ChildItem -Path $build -Filter "snow_shot.exe" -Recurse -File |
+            Where-Object { $_.FullName -notmatch '\\tests?\\' } |
+            Select-Object -First 1
+          if (-not $exe) { throw 'snow_shot.exe was not produced.' }
+          $exeDir = $exe.Directory
+          Write-Host "application: $($exe.FullName) $([math]::Round($exe.Length/1MB,1)) MB"
+
+          $stage = "dist\snow-shot-win64"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "LICENSE.md" -Destination $stage
+
+          # Every binary next to the app in the build tree: the image codec backend
+          # DLL (delay-loaded, so a missing one only shows up when Windows starts
+          # the process), the OCR child process, the MCP bridge, the updater and
+          # crashpad's handler. Enumerating beats naming files one by one.
+          Get-ChildItem -Path $exeDir -File |
+            Where-Object { $_.Extension -in '.exe', '.dll' } |
+            ForEach-Object { Copy-Item $_.FullName -Destination $stage; Write-Host "bundled $($_.Name)" }
+
+          $assetStage = Join-Path $stage "assets"
+          New-Item -ItemType Directory -Force -Path $assetStage | Out-Null
+          $exeAssets = Join-Path $exeDir "assets"
+          if (Test-Path $exeAssets) {
+            Get-ChildItem -Path $exeAssets -Directory |
+              ForEach-Object { Copy-Item $_.FullName -Destination $assetStage -Recurse -Force }
+          }
+          $qrModels = "artifacts\qr-models-wechat"
+          if (-not (Test-Path $qrModels)) { throw "WeChat QR models are missing: $qrModels" }
+          $qrDestination = Join-Path $assetStage "qrcode"
+          if (Test-Path $qrDestination) { Remove-Item $qrDestination -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $qrDestination | Out-Null
+          Copy-Item (Join-Path $qrModels "*") -Destination $qrDestination -Force
+          $shutter = "snow_shot\resources\audios\camera_shutter.mp3"
+          if (Test-Path $shutter) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $stage "audios") | Out-Null
+            Copy-Item $shutter -Destination (Join-Path $stage "audios\camera_shutter.mp3")
+          }
+
+          # OCR payload staged by the repository's own script so the pinned
+          # SHA-256 checks and the runtimes/<version>/<platform> + models/<id>
+          # layout stay authoritative.
+          $ocrDestination = Join-Path $assetStage "ocr"
+          cmake -D "SNOW_OCR_ASSET_MANIFEST=$pwd\snow_shot\packaging\snow-shot-ocr-asset-manifest.json" `
+            -D "SNOW_OCR_PLATFORM=windows-x64" `
+            -D "SNOW_OCR_ARTIFACTS_DIR=$pwd\artifacts" `
+            -D "SNOW_OCR_DESTINATION=$ocrDestination" `
+            -P cmake\StageSnowShotOcrAssets.cmake
+          if ($LASTEXITCODE -ne 0) { throw 'OCR asset staging failed.' }
+          $ocrRuntimes = @(Get-ChildItem -Path (Join-Path $ocrDestination "runtimes") -Recurse -Filter "*.exe" -File -ErrorAction SilentlyContinue)
+          $ocrModelFiles = @(Get-ChildItem -Path (Join-Path $ocrDestination "models") -Recurse -Filter "*.onnx" -File -ErrorAction SilentlyContinue)
+          if ($ocrRuntimes.Count -lt 1 -or $ocrModelFiles.Count -lt 2) {
+            throw "OCR payload is incomplete (runtimes=$($ocrRuntimes.Count), models=$($ocrModelFiles.Count)); text recognition would be unavailable."
+          }
+          Write-Host "OCR payload: $($ocrRuntimes.Count) runtime exe, $($ocrModelFiles.Count) model file(s)"
+
+          # Dynamic vcpkg runtime: packages install into <variant>/<triplet>/bin.
+          $vcpkgRoot = ".tools\vcpkg\installed\dynamic"
+          $vcpkgBin = @(
+            (Join-Path $vcpkgRoot "x64-windows\bin")
+            Get-ChildItem -Path $vcpkgRoot -Directory -Recurse -Depth 2 -ErrorAction SilentlyContinue |
+              ForEach-Object { Join-Path $_.FullName "bin" }
+          ) | Where-Object { Test-Path -Path $_ -PathType Container } |
+            Select-Object -First 1
+          if (-not $vcpkgBin) { throw "vcpkg runtime directory not found under $vcpkgRoot" }
+          $dlls = @(Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File)
+          if ($dlls.Count -eq 0) { throw "no runtime DLLs found in $vcpkgBin" }
+          $dlls | ForEach-Object { Copy-Item $_.FullName -Destination $stage -Force }
+          Write-Host "bundled $($dlls.Count) vcpkg runtime DLL(s) from $vcpkgBin"
+
+          # App-local VC++ runtime so the folder runs without the redistributable.
+          $crtCandidates = @()
+          if ($env:VCToolsInstallDir) {
+            $crtCandidates += (Join-Path $env:VCToolsInstallDir "..\..\Redist\MSVC")
+          }
+          $crtCandidates = @($crtCandidates | Where-Object { Test-Path $_ })
+          $crt = $null
+          foreach ($root in $crtCandidates) {
+            $crt = Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending | Select-Object -First 1
+            if ($crt) { break }
+          }
+          if ($crt) {
+            $x64Root = Join-Path $crt.FullName "x64"
+            $crtBin = $null
+            if (Test-Path $x64Root) {
+              $crtBin = Get-ChildItem -Path $x64Root -Directory -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -like 'Microsoft.VC14*.CRT' } |
+                Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
+            }
+            if ($crtBin) {
+              Copy-Item "$crtBin\*.dll" -Destination $stage
+              Write-Host "bundled VC++ CRT from $crtBin"
+            }
+          }
+          if (-not (Test-Path "$stage\vcruntime140.dll")) {
+            foreach ($name in @("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll",
+                                "msvcp140_1.dll", "msvcp140_2.dll")) {
+              $source = Join-Path $env:WINDIR "System32\$name"
+              if (Test-Path $source) { Copy-Item $source -Destination $stage }
+            }
+            Write-Host "bundled VC++ CRT from System32"
+          }
+
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" `
+            --release --no-system-d3d-compiler --no-opengl-sw `
+            "$stage\snow_shot.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed.' }
+
+          $translations = Join-Path $stage "translations"
+          if (Test-Path $translations) {
+            Get-ChildItem -Path $translations -Filter "qt_*.qm" -File |
+              Where-Object { $_.Name -notin @("qt_en.qm", "qt_zh_CN.qm", "qt_zh_TW.qm") } |
+              Remove-Item -Force
+          }
+
+          $required = @(
+            "snow_shot.exe",
+            "snow_shot_image_codec_backend.dll",
+            "snow-ocr-process.exe",
+            "snow-shot-mcp.exe",
+            "snow-shot-updater.exe",
+            "assets\qrcode\detect.caffemodel",
+            "assets\qrcode\sr.caffemodel",
+            "assets\ocr\asset-manifest.json"
+          )
+          $missing = @($required | Where-Object { -not (Test-Path (Join-Path $stage $_)) })
+          if ($missing.Count -gt 0) { throw "package is missing: $($missing -join ', ')" }
+          Write-Host "package: $((Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB before compression"
+
+          $overlayNote = if ("${{ inputs.apply_overlay }}" -eq "true") { "1.8.2 + 录屏补丁" } else { "1.8.2 原版（无补丁）" }
+          $readme = @"
+          Snow Shot 便携版（$overlayNote）
+          =================================================
+
+          运行：解压后双击 snow_shot.exe（保持同目录的 DLL、plugins、assets 不动）。
+          snow_shot_image_codec_backend.dll 缺一个都起不来，所以不要只拷贝 exe。
+
+          编译源：upstream mg-chao/snow-apps @ v1.8.2_snow-shot。
+          随包内容
+          --------
+          * 图片编解码后端 DLL、OCR 子进程、MCP 桥、更新服务、crashpad handler。
+          * 文字识别离线资源：OCR 运行时 + PP-OCRv6 Small 模型（assets\ocr，
+            已按清单 SHA-256 校验）；未附带 tiny / medium 模型。
+          * 微信二维码模型（assets\qrcode）、相机快门音（audios）。
+          * Qt 6.12.0 运行时与插件、vcpkg 运行时 DLL、VC++ 运行库。
+
+          说明
+          ----
+          * 动态 Qt + 动态 vcpkg 依赖编译，不是官方静态 Qt + NSIS 安装包，
+            体积因此比官方包大；也不是签名发布件。
+          * 若提示缺少运行库，安装 VC++ 2015-2022 Redistributable (x64)。
+          许可证：GPL-3.0-or-later，详见 LICENSE.md。
+          "@
+          Set-Content -Path "$stage\README.txt" -Value $readme -Encoding utf8
+
+          Compress-Archive -Path "$stage\*" -DestinationPath "snow-shot-win64-portable.zip" -Force
+          $hash = (Get-FileHash "snow-shot-win64-portable.zip" -Algorithm SHA256).Hash
+          Set-Content -Path "snow-shot-win64-portable.zip.sha256" `
+            -Value "$hash  snow-shot-win64-portable.zip" -Encoding utf8
+          Write-Host "zip: $((Get-Item 'snow-shot-win64-portable.zip').Length) bytes  sha256=$hash"
+
+      - name: Upload portable package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snow-shot-182-win64-portable
+          path: |
+            snow-shot-win64-portable.zip
+            snow-shot-win64-portable.zip.sha256
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish the portable package as a release
+        if: success()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "portable-182-${{ github.run_number }}"
+          $size = [math]::Round((Get-Item 'snow-shot-win64-portable.zip').Length / 1MB, 1)
+          $hash = (Get-Content 'snow-shot-win64-portable.zip.sha256' -Raw).Split(' ')[0]
+          $patched = "${{ inputs.apply_overlay }}" -eq "true"
+          $title = if ($patched) { "Snow Shot 1.8.2 便携版 build ${{ github.run_number }}（含录屏补丁）" } else { "Snow Shot 1.8.2 便携版 build ${{ github.run_number }}（原版）" }
+          $notes = @"
+          Snow Shot 1.8.2 便携版，由 GitHub Actions 在 windows-2025-vs2026 上编译
+          （动态 Qt 6.12.0 + 动态 vcpkg），源码 upstream mg-chao/snow-apps @ v1.8.2_snow-shot。
+
+          用法：解压后**整目录**使用，双击 snow_shot.exe；不要只拷 exe
+          （snow_shot_image_codec_backend.dll 是延迟加载的，缺了进程起不来）。
+
+          - 体积 $size MB，sha256 $hash（同名 .sha256 文件）。
+          - 动态链接构建，比官方静态 Qt + NSIS 包大；不是签名发布件。
+          - 未附带 tiny / medium OCR 模型。
+          "@
+          gh release create $tag "snow-shot-win64-portable.zip" "snow-shot-win64-portable.zip.sha256" `
+            --title $title --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snow-shot-182-build-logs
+          path: |
+            build/windows-msvc-performance/CMakeCache.txt
+            build/windows-msvc-performance/**/*.log
+            vcpkg-manifest-install.log
+          if-no-files-found: ignore
+          retention-days: 7
