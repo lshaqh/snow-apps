@@ -63,6 +63,10 @@ RecordingTrimSession::RecordingTrimSession(ScreenRecordingAreaWindow* area,
     m_area->setTrimming(true);
     m_panel->replayRequested = [this] { seek(static_cast<int>(m_first), true); };
     m_panel->playbackToggleRequested = [this] { togglePlayback(); };
+    m_panel->closeRequested = [this] {
+        if (closeRequested)
+            closeRequested();
+    };
     m_panel->seekRequested = [this](int frame) { seek(frame, false); };
     m_panel->rangeChanged = [this](int first, int end, int preview) {
         m_first = static_cast<quint64>(first);

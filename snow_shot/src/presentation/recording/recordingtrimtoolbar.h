@@ -28,6 +28,8 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     void commitControlScale(const adqt::widgets::AdControlScaleContext& context) override;
     std::function<void()> replayRequested;
     std::function<void()> playbackToggleRequested;
+    // Leaves the preview and returns to the recording region selection.
+    std::function<void()> closeRequested;
     std::function<void(int)> seekRequested;
     std::function<void(int, int, int)> rangeChanged;
     std::function<void(quint32)> speedChanged;
@@ -50,6 +52,7 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     [[nodiscard]] qreal xForFrame(int frame) const;
     [[nodiscard]] int frameAt(qreal x) const;
     [[nodiscard]] QRectF trackRect() const;
+    adqt::widgets::AdButton* m_close = nullptr;
     adqt::widgets::AdButton* m_replay = nullptr;
     adqt::widgets::AdButton* m_playPause = nullptr;
     adqt::widgets::AdButton* m_loop = nullptr;

@@ -37,6 +37,8 @@ class RecordingTrimSession final : public QObject {
     [[nodiscard]] QString phase() const;
     std::function<void(const QString&)> reportError;
     std::function<void(const QString&)> exported;
+    // The preview asked to close; the controller returns to the region selection.
+    std::function<void()> closeRequested;
 
   private:
     enum class Phase { Preparing, Trimming, Exporting };

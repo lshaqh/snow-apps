@@ -1241,8 +1241,10 @@ struct ScreenRecordingController::Impl {
         }
         setCaptureActivity(true);
         startScheduled = true;
+        // Keep the composited preview on the region for the whole take: the
+        // pointer trail, click rings and keystrokes stay visible exactly as the
+        // encoder will record them, instead of falling back to the bare desktop.
         syncPreview();
-        uiSession->preview->stopAndClear(true);
         operation = QUuid::createUuid().toString(QUuid::Id128);
         operationTimer.start();
         const quint64 generation = startGeneration;
@@ -1588,6 +1590,10 @@ struct ScreenRecordingController::Impl {
         uiSession->preview->stopAndClear();
         trimSession = new RecordingTrimSession(areaWindow, toolbarWindow, &owner);
         trimSession->reportError = [this](const QString& error) { showError(error); };
+        // The preview's own close button leaves the preview and restores the
+        // region selection, so another take can be framed without reopening
+        // the whole recording surface.
+        trimSession->closeRequested = [this] { exitTrim(); };
         trimSession->exported = [this, session = trimSession](const QString& path) {
             // Saving from the post-stop preview keeps the clip on screen so the
             // take can still be replayed, copied or saved somewhere else. Only
@@ -2406,6 +2412,18 @@ struct ScreenRecordingController::Impl {
     void syncPreview() {
         syncWebcam();
         if (uiSession == nullptr) {
+            return;
+        }
+        // A running take keeps painting the composited preview so pointer
+        // effects stay visible on the capture region while recording. The
+        // configuration was frozen before the take started, so nothing is
+        // re-read or recalculated here.
+        const bool recordingLive =
+            startScheduled || recordingSession != nullptr ||
+            sessionStatus.state() != ScreenshotToolPalette::RecordingState::Idle;
+        if (recordingLive) {
+            if (!trimRequested)
+                uiSession->preview->setEligible(true);
             return;
         }
         const bool eligible = !trimRequested && recordingOptionsEditable();

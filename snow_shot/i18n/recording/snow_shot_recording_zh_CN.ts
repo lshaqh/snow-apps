@@ -184,6 +184,10 @@
             <translation>%1x</translation>
         </message>
         <message>
+            <source>Close preview</source>
+            <translation>关闭预览</translation>
+        </message>
+        <message>
             <source>Loop playback</source>
             <translation>循环播放</translation>
         </message>
