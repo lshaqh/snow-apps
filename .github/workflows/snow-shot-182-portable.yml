@@ -61,6 +61,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: patch-src
+          sparse-checkout: |
+            overlay
+          sparse-checkout-cone-mode: true
 
       - name: Apply recording overlays
         if: inputs.apply_overlay
