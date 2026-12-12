@@ -56,11 +56,11 @@ pub fn apply_to_rgba(pixels: &mut [u8], (width, height): (u32, u32), (cx, cy): (
     }
 
     for y in 0..height {
-        let dy = f32::from(y as i32 - cy);
+        let dy = (y as i32 - cy) as f32;
         let dy2 = dy * dy;
         let row_start = y as usize * stride;
         for x in 0..width {
-            let dx = f32::from(x as i32 - cx);
+            let dx = (x as i32 - cx) as f32;
             let distance2 = dx * dx + dy2;
             let local = if distance2 <= inner2 {
                 0
