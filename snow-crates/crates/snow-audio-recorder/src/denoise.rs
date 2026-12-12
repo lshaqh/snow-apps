@@ -12,7 +12,7 @@ const MIN_ATTENUATION: f32 = 0.12;
 const MAX_ATTENUATION: f32 = 1.0;
 const SMOOTHING: f32 = 0.35;
 
-#[derive(Debug, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 struct ChannelState {
     floor: f32,
     gain: f32,
