@@ -271,8 +271,8 @@ jobs:
           Write-Host "package: $((Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) MB before compression"
 
           $readme = @"
-          Snow Shot 便携版（自建，含录屏“停止即预览”改动）
-          =================================================
+          Snow Shot 便携版（自建，含录屏“停止即预览”、麦克风降噪与聚光灯改动）
+          ====================================================================
 
           运行：解压后双击 snow_shot.exe（保持同目录的 DLL、plugins、assets 不动）。
           snow_shot_image_codec_backend.dll 缺一个都起不来，所以不要只拷贝 exe。
@@ -335,6 +335,14 @@ jobs:
           回放，可拖动/变速/裁剪，点「Save to file」另存到自选目录，另存成功后清掉
           录制目录里的暂存文件。不想这样就把设置项
           screen_recording/preview_after_recording_ends 改成 false。
+
+          **本次新增**：
+          - 麦克风降噪：麦克风音量弹层新增「减少持续背景噪声」开关，录制中可实时开关；
+            也可用设置项 screen_recording/microphone_denoise 或录制选项 microphone_denoise 控制。
+          - 聚光灯：录制画面以鼠标为中心保持清晰，周围压暗并带柔和过渡；默认关闭，
+            用设置项 screen_recording/spotlight_enabled 开启，
+            screen_recording/spotlight_radius 调整半径（48..720），
+            或用录制选项 spotlight_enabled / spotlight_radius 控制。
 
           包内容：snow_shot.exe 及图片编解码后端 DLL、OCR 子进程、MCP 桥、更新服务、
           crashpad handler；文字识别离线资源（OCR 运行时 + PP-OCRv6 Small 模型，

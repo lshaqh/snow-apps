@@ -9,6 +9,7 @@ pub mod mouse_hook;
 pub mod playback;
 pub mod preview;
 pub mod recorded;
+pub mod spotlight;
 pub mod state;
 pub mod surface;
 pub mod webcam;

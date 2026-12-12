@@ -250,6 +250,37 @@ pub extern "C" fn snow_recording_session_set_audio_gain(
         }
     }
 }
+/// Enables or disables steady-noise suppression for one audio source (0 system, 1 microphone).
+#[unsafe(no_mangle)]
+pub extern "C" fn snow_recording_session_set_audio_denoise(
+    session: *mut SnowRecordingSessionImpl,
+    source: u32,
+    enabled: u8,
+) -> u8 {
+    let source = match audio_source(source) {
+        Ok(source) => source,
+        Err(error) => {
+            set_last_error(error);
+            return 0;
+        }
+    };
+    let Some(control) = recording_audio_control(session) else {
+        return 0;
+    };
+    control.set_denoise_enabled(source, enabled != 0);
+    clear_last_error();
+    1
+}
+
+/// Configures the mouse-following spotlight. Radius is clamped to 48..720,
+/// strength to 0..200. Safe to call before or during a recording.
+#[unsafe(no_mangle)]
+pub extern "C" fn snow_recording_set_spotlight(enabled: u8, radius: u32, strength: u8) -> u8 {
+    snow_recording_effects::spotlight::configure(enabled != 0, radius, strength);
+    clear_last_error();
+    1
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn snow_recording_session_set_audio_metering(
     session: *mut SnowRecordingSessionImpl,

@@ -298,6 +298,9 @@ struct ScreenRecordingController::Impl {
         systemAudioEnabled = settings.systemAudioEnabled();
         microphoneGainDb = settings.microphoneGainDb();
         systemAudioGainDb = settings.systemAudioGainDb();
+        microphoneDenoise = settings.microphoneDenoise();
+        spotlightEnabled = settings.spotlightEnabled();
+        spotlightRadius = settings.spotlightRadius();
         outputFormat = settings.outputFormat();
         mouseTrailColor = settings.mouseTrailColor();
         mouseTrailDurationMs = settings.mouseTrailDurationMs();
@@ -385,6 +388,22 @@ struct ScreenRecordingController::Impl {
         audioMeterTimer.setInterval(33);
         audioMeterTimer.setTimerType(Qt::PreciseTimer);
         QObject::connect(&audioMeterTimer, &QTimer::timeout, &owner, [this] { pollAudioMeter(); });
+        if (storage.isInitialized()) {
+            QObject::connect(
+                &storage.configuration(), &snow_shot::storage::ConfigurationStore::valueChanged,
+                &owner, [this](const QString& key, const QJsonValue&) {
+                    if (automationOwned ||
+                        (key != QStringLiteral("screen_recording/microphone_denoise") &&
+                         key != QStringLiteral("screen_recording/spotlight_enabled") &&
+                         key != QStringLiteral("screen_recording/spotlight_radius")))
+                        return;
+                    const snow_shot::storage::RecordingSettings saved;
+                    setOption(microphoneDenoise, saved.microphoneDenoise());
+                    setOption(spotlightEnabled, saved.spotlightEnabled());
+                    setOption(spotlightRadius, saved.spotlightRadius());
+                    applyRecordingEnhancements();
+                });
+        }
         audioMeterClock.start();
         auto& storage = snow_shot::storage::ApplicationStorage::instance();
         if (storage.isInitialized()) {
@@ -767,6 +786,11 @@ struct ScreenRecordingController::Impl {
                              });
             QObject::connect(popover, &RecordingAudioGainPopover::surfaceVisibilityChanged,
                              uiSession->connections.get(), [this](bool) { syncAudioMeter(); });
+            if (microphone) {
+                QObject::connect(popover, &RecordingAudioGainPopover::denoiseChanged,
+                                 uiSession->connections.get(),
+                                 [this](bool enabled) { changeMicrophoneDenoise(enabled); });
+            }
         }
         QObject::connect(palette, &ScreenshotToolPalette::recordingOpenFolderRequested,
                          uiSession->connections.get(), [this]() { openFolder(); });
@@ -1512,6 +1536,7 @@ struct ScreenRecordingController::Impl {
         }
 
         recordingSession = std::move(result.session);
+        applyRecordingEnhancements();
         pendingOutputPath = result.outputPath;
         durationMilliseconds = 0;
         sessionStatus = ScreenshotToolPalette::RecordingSessionStatus::recording();
@@ -2069,6 +2094,9 @@ struct ScreenRecordingController::Impl {
             {QStringLiteral("system_audio"), systemAudioEnabled},
             {QStringLiteral("system_audio_gain_db"), systemAudioGainDb},
             {QStringLiteral("microphone_gain_db"), microphoneGainDb},
+            {QStringLiteral("microphone_denoise"), microphoneDenoise},
+            {QStringLiteral("spotlight_enabled"), spotlightEnabled},
+            {QStringLiteral("spotlight_radius"), spotlightRadius},
             {QStringLiteral("show_cursor"), showCursor},
             {QStringLiteral("show_keyboard"), showKeyboard},
             {QStringLiteral("record_number_keys"), recordNumberKeys},
@@ -2165,6 +2193,17 @@ struct ScreenRecordingController::Impl {
             static_cast<void>(snow_recording_audio_monitor_set_gain(audioPreview, gainDb));
     }
 
+    void applyRecordingEnhancements() {
+        const int radius = spotlightRadius < 48 ? 48 : (spotlightRadius > 720 ? 720 : spotlightRadius);
+        static_cast<void>(snow_recording_set_spotlight(spotlightEnabled ? 1u : 0u,
+                                                       static_cast<uint32_t>(radius), 90u));
+        if (recordingSession != nullptr) {
+            static_cast<void>(snow_recording_session_set_audio_denoise(
+                recordingSession.get(), SNOW_RECORDING_AUDIO_MICROPHONE,
+                microphoneDenoise ? 1u : 0u));
+        }
+    }
+
     void refreshAudioGains() {
         if (!audioSettingsRefreshPending || sessionStatus.busy() || automationOwned ||
             automationNextStart)
@@ -2178,6 +2217,10 @@ struct ScreenRecordingController::Impl {
         if (toolbarWindow) {
             toolbarWindow->palette()->setRecordingMicrophoneGainDb(microphoneGainDb);
             toolbarWindow->palette()->setRecordingSystemAudioGainDb(systemAudioGainDb);
+            auto* microphonePopover =
+                toolbarWindow->palette()->recordingAudioGainPopover(true);
+            if (microphonePopover)
+                microphonePopover->setDenoiseEnabled(microphoneDenoise);
         }
     }
 
@@ -2191,6 +2234,15 @@ struct ScreenRecordingController::Impl {
                 settings.setMicrophoneGainDb(gainDb);
             else
                 settings.setSystemAudioGainDb(gainDb);
+        }
+    }
+
+    void changeMicrophoneDenoise(bool enabled) {
+        microphoneDenoise = enabled;
+        applyRecordingEnhancements();
+        if (!automationOwned) {
+            const snow_shot::storage::RecordingSettings settings;
+            settings.setMicrophoneDenoise(enabled);
         }
     }
 
@@ -2650,6 +2702,9 @@ struct ScreenRecordingController::Impl {
     bool sessionLoopAnimatedImages = false;
     QString retainedSourcePath;
     bool sessionDeferred = false;
+    bool microphoneDenoise = false;
+    bool spotlightEnabled = false;
+    int spotlightRadius = 180;
     bool postProcessingEnabled = false;
     QString postProcessingEffect = QStringLiteral("progress_bar");
     QColor progressBarColor{22, 119, 255};
@@ -3054,6 +3109,12 @@ bool ScreenRecordingController::startAutomation(const QRect& region, const QJson
         options.value(QStringLiteral("system_audio_gain_db")).toInt(settings.systemAudioGainDb());
     s.microphoneGainDb =
         options.value(QStringLiteral("microphone_gain_db")).toInt(settings.microphoneGainDb());
+    microphoneDenoise =
+        options.value(QStringLiteral("microphone_denoise")).toBool(settings.microphoneDenoise());
+    spotlightEnabled =
+        options.value(QStringLiteral("spotlight_enabled")).toBool(settings.spotlightEnabled());
+    spotlightRadius =
+        options.value(QStringLiteral("spotlight_radius")).toInt(settings.spotlightRadius());
     s.startDelaySeconds =
         options.value(QStringLiteral("start_delay_seconds")).toInt(settings.startDelaySeconds());
     s.showCursor = options.value(QStringLiteral("show_cursor")).toBool(settings.showCursor());

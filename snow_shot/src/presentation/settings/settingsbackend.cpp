@@ -3088,6 +3088,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
         return storage::ApplicationStorage::instance().configuration().setValues({
             {QStringLiteral("screen_recording/microphone_gain_db"), 0},
             {QStringLiteral("screen_recording/system_audio_gain_db"), 0},
+            {QStringLiteral("screen_recording/microphone_denoise"), false},
+            {QStringLiteral("screen_recording/spotlight_enabled"), false},
+            {QStringLiteral("screen_recording/spotlight_radius"), 180},
             {QStringLiteral("screen_recording/post_processing_enabled"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/post_processing_enabled"))},

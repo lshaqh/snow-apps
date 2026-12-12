@@ -1914,6 +1914,30 @@ bool RecordingSettings::setSystemAudioGainDb(int gainDb) const {
     return cache().setValue(QStringLiteral("screen_recording/system_audio_gain_db"), gainDb);
 }
 
+bool RecordingSettings::microphoneDenoise() const {
+    return cache().value(QStringLiteral("screen_recording/microphone_denoise")).toBool();
+}
+
+bool RecordingSettings::setMicrophoneDenoise(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/microphone_denoise"), enabled);
+}
+
+bool RecordingSettings::spotlightEnabled() const {
+    return cache().value(QStringLiteral("screen_recording/spotlight_enabled")).toBool();
+}
+
+bool RecordingSettings::setSpotlightEnabled(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/spotlight_enabled"), enabled);
+}
+
+int RecordingSettings::spotlightRadius() const {
+    return cache().value(QStringLiteral("screen_recording/spotlight_radius")).toInt();
+}
+
+bool RecordingSettings::setSpotlightRadius(int radius) const {
+    return cache().setValue(QStringLiteral("screen_recording/spotlight_radius"), radius);
+}
+
 QString RecordingSettings::screenRecordingClarity() const {
     return cache().value(QStringLiteral("screen_recording/clarity")).toString();
 }

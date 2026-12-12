@@ -525,6 +525,12 @@ class RecordingSettings final {
     bool setAnimatedImageClarity(const QString& clarity) const;
     [[nodiscard]] int animatedImageFrameRate() const;
     bool setAnimatedImageFrameRate(int frameRate) const;
+    [[nodiscard]] bool microphoneDenoise() const;
+    bool setMicrophoneDenoise(bool enabled) const;
+    [[nodiscard]] bool spotlightEnabled() const;
+    bool setSpotlightEnabled(bool enabled) const;
+    [[nodiscard]] int spotlightRadius() const;
+    bool setSpotlightRadius(int radius) const;
     [[nodiscard]] bool separateAudioTracks() const;
     bool setSeparateAudioTracks(bool enabled) const;
     [[nodiscard]] bool loopAnimatedImages() const;

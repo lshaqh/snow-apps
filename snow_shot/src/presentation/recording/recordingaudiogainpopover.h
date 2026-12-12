@@ -6,6 +6,7 @@
 #include <QString>
 #include <functional>
 
+class QCheckBox;
 class QWidget;
 
 namespace adqt::widgets {
@@ -34,6 +35,8 @@ class RecordingAudioGainPopover final : public QObject {
     adqt::widgets::AdPopover* popover() const;
     int gainDb() const;
     void setGainDb(int gainDb);
+    bool denoiseEnabled() const;
+    void setDenoiseEnabled(bool enabled);
     void setLevel(double peak, bool clipping, LevelStatus status = LevelStatus::Live);
     void setAvailable(bool available);
     void setAudioEnabled(bool enabled);
@@ -45,6 +48,7 @@ class RecordingAudioGainPopover final : public QObject {
 
   signals:
     void gainChanged(int gainDb);
+    void denoiseChanged(bool enabled);
     void visibleChanged(bool visible);
     void surfaceVisibilityChanged(bool visible);
 
@@ -62,9 +66,11 @@ class RecordingAudioGainPopover final : public QObject {
     adqt::widgets::AdPopover* m_popover = nullptr;
     QPointer<QWidget> m_content;
     QPointer<adqt::widgets::AdSlider> m_slider;
+    QPointer<QCheckBox> m_denoiseCheckBox;
     Source m_source;
     LevelStatus m_status = LevelStatus::Live;
     int m_gainDb = 0;
+    bool m_denoiseEnabled = false;
     double m_peak = 0.0;
     bool m_clipping = false;
     bool m_available = true;

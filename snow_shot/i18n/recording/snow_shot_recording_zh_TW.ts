@@ -16,6 +16,14 @@
             <translation>麥克風增益</translation>
         </message>
         <message>
+            <source>Reduce steady microphone noise</source>
+            <translation>抑制麥克風持續背景雜訊</translation>
+        </message>
+        <message>
+            <source>Suppress constant background noise while keeping speech audible</source>
+            <translation>抑制持續背景雜訊，同時保持人聲清晰</translation>
+        </message>
+        <message>
             <source>System audio gain</source>
             <translation>系統音訊增益</translation>
         </message>

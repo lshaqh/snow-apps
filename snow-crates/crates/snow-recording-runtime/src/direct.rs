@@ -2930,6 +2930,15 @@ impl VisualCompositor {
                 });
         }
         let cursor = cursor.cloned();
+        if snow_recording_effects::spotlight::is_enabled()
+            && let Some(sample) = cursor.as_ref().filter(|cursor| cursor.visible)
+        {
+            let center = scale_point(sample.x, sample.y, source_size, self.output_size);
+            snow_recording_effects::spotlight::apply_to_rgba(&mut rgba, self.output_size, center);
+            // The dimmed backdrop is a full-frame change, so sparse overlay
+            // tracking can no longer describe the base for later frames.
+            touched = None;
+        }
         if effects.show_cursor
             && effects.mouse_highlight_rgba[3] != 0
             && let Some(sample) = cursor.as_ref().filter(|c| {

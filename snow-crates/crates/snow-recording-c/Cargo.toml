@@ -11,6 +11,7 @@ snow-memory = { path = "../snow-memory" }
 snow-capture = { path = "../snow-capture" }
 snow-screen-recorder = { path = "../snow-screen-recorder", default-features = false }
 snow-audio-recorder = { path = "../snow-audio-recorder" }
+snow-recording-effects = { path = "../snow-recording-effects" }
 anyhow.workspace = true
 snow-recording-export = { path = "../snow-recording-export", default-features = false }
 

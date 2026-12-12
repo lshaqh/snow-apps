@@ -16,6 +16,14 @@
             <translation>Microphone gain</translation>
         </message>
         <message>
+            <source>Reduce steady microphone noise</source>
+            <translation>Reduce steady microphone noise</translation>
+        </message>
+        <message>
+            <source>Suppress constant background noise while keeping speech audible</source>
+            <translation>Suppress constant background noise while keeping speech audible</translation>
+        </message>
+        <message>
             <source>System audio gain</source>
             <translation>System audio gain</translation>
         </message>

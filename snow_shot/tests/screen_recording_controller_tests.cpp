@@ -3668,6 +3668,18 @@ uint8_t snow_recording_session_set_audio_gain(SnowRecordingSession*, uint32_t so
     (source == 0 ? liveSystemGain : liveMicrophoneGain) = gain;
     return 1;
 }
+uint8_t test_recording_session_set_audio_denoise(SnowRecordingSession*, uint32_t source,
+                                                 uint8_t enabled) {
+    (void)source;
+    (void)enabled;
+    return 1;
+}
+uint8_t test_recording_set_spotlight(uint8_t enabled, uint32_t radius, uint8_t strength) {
+    (void)enabled;
+    (void)radius;
+    (void)strength;
+    return 1;
+}
 uint8_t snow_recording_session_set_audio_metering(SnowRecordingSession*, uint32_t mask) {
     audioMeterMask = mask;
     return 1;
