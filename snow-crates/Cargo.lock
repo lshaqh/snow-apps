@@ -2298,6 +2298,7 @@ dependencies = [
  "snow-macos",
  "snow-media",
  "snow-memory",
+ "snow-recording-effects",
  "snow-recording-export",
  "snow-screen-recorder",
  "snow-webcam",
