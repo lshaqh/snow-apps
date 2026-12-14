@@ -4299,7 +4299,7 @@
         </message>
         <message>
             <source>Preview effects while recording</source>
-            <translation>录制时在选区上实时显示鼠标轨迹、点击高亮与按键。导出的文件无论如何都包含这些特效</translation>
+            <translation>录制时显示鼠标特效</translation>
         </message>
         <message>
             <source>Keep the pointer trail, click highlights and keystrokes visible on the recording region while recording. The exported file contains the effects either way</source>
