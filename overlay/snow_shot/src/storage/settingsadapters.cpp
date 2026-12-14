@@ -2752,7 +2752,7 @@ bool RecordingSettings::setPreviewEffectsWhileRecording(bool enabled) const {
                             enabled);
 }
 
-bool RecordingSettings::lastExportDirectory() const {
+QString RecordingSettings::lastExportDirectory() const {
     return cache().value(QStringLiteral("screen_recording/last_export_directory")).toString();
 }
 
