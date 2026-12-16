@@ -507,7 +507,7 @@ fn build_auto_zoom_telemetry(
                 );
             }
             snow_recording_model::RecordedInput::Pointer { position, .. } => {
-                let normalized = position
+                let normalized = (*position)
                     .map(|(x, y)| (f64::from(x) / width, f64::from(y) / height));
                 record_zoom_pointer(
                     &mut telemetry.cursor,
