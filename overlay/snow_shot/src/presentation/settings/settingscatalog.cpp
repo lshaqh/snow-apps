@@ -2598,6 +2598,18 @@ SettingsItemDefinition screenRecordingPreviewEffectsWhileRecordingItem() {
         SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording);
 }
 
+SettingsItemDefinition screenRecordingAutoZoomItem() {
+    return switchItem(
+        QStringLiteral("screen-recording.auto-zoom"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Auto camera zoom"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Zoom and pan toward clicks, typing and scrolling like a camera operator when the "
+            "recording is exported"),
+        QStringLiteral("screen_recording/auto_zoom"),
+        SettingsSwitchBinding::ScreenRecordingAutoZoom);
+}
+
 SettingsItemDefinition screenRecordingNotifyAfterExportCompletesItem() {
     return switchItem(QStringLiteral("screen-recording.notify-after-export-completes"),
                       QT_TRANSLATE_NOOP("SettingsCatalog", "Notify after export completes"),
@@ -4860,6 +4872,7 @@ constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingInt
     {screenRecordingDeleteFilesOnRecordingCloseItem},
     {screenRecordingShowStatusPromptsItem},
     {screenRecordingPreviewEffectsWhileRecordingItem},
+    {screenRecordingAutoZoomItem},
 };
 
 constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
@@ -6987,6 +7000,9 @@ QStringList SettingsCatalog::validationErrors() const {
                     case SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording:
                         expectedKey = QStringLiteral(
                             "screen_recording/preview_effects_while_recording");
+                        break;
+                    case SettingsSwitchBinding::ScreenRecordingAutoZoom:
+                        expectedKey = QStringLiteral("screen_recording/auto_zoom");
                         break;
                     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
                         expectedKey =

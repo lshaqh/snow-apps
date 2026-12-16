@@ -1327,6 +1327,8 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
     // recording region while a take is running.
     {u"screen_recording/preview_effects_while_recording", booleanDefault(true),
      ConfigurationValueKind::Boolean},
+    // Auto camera zoom: camera-style zoom/pan toward clicks, typing and scrolling on export.
+    {u"screen_recording/auto_zoom", booleanDefault(false), ConfigurationValueKind::Boolean},
     // Folder the trim preview saved to last, so the next save dialog opens there.
     {u"screen_recording/last_export_directory", stringDefault(u""),
      ConfigurationValueKind::String},

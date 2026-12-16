@@ -2752,6 +2752,14 @@ bool RecordingSettings::setPreviewEffectsWhileRecording(bool enabled) const {
                             enabled);
 }
 
+bool RecordingSettings::autoZoom() const {
+    return cache().value(QStringLiteral("screen_recording/auto_zoom")).toBool();
+}
+
+bool RecordingSettings::setAutoZoom(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/auto_zoom"), enabled);
+}
+
 QString RecordingSettings::lastExportDirectory() const {
     return cache().value(QStringLiteral("screen_recording/last_export_directory")).toString();
 }

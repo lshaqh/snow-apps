@@ -2046,6 +2046,10 @@
             <translation>自動</translation>
         </message>
         <message>
+            <source>Auto camera zoom</source>
+            <translation>自動運鏡</translation>
+        </message>
+        <message>
             <source>Auto execute after text recognition</source>
             <translation>文字辨識後自動執行</translation>
         </message>
@@ -5948,6 +5952,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip 壓縮檔 (*.zip);;所有檔案 (*.*)</translation>
+        </message>
+        <message>
+            <source>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</source>
+            <translation>匯出錄影時，像攝影師一樣自動推近並平移到點擊、打字和捲動的位置，讓成片更有鏡頭感</translation>
         </message>
         <message>
             <source>fps</source>

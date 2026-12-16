@@ -691,6 +691,8 @@ class RecordingSettings final {
     bool setPreviewAfterRecordingEnds(bool enabled) const;
     [[nodiscard]] bool previewEffectsWhileRecording() const;
     bool setPreviewEffectsWhileRecording(bool enabled) const;
+    [[nodiscard]] bool autoZoom() const;
+    bool setAutoZoom(bool enabled) const;
     [[nodiscard]] QString lastExportDirectory() const;
     bool setLastExportDirectory(const QString& directory) const;
     [[nodiscard]] bool notifyAfterExportCompletes() const;

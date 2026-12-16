@@ -1131,6 +1131,8 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
         return storage::RecordingSettings().showStatusPrompts();
     case SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording:
         return storage::RecordingSettings().previewEffectsWhileRecording();
+    case SettingsSwitchBinding::ScreenRecordingAutoZoom:
+        return storage::RecordingSettings().autoZoom();
     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
         return storage::RecordingSettings().autoExitAfterRecordingEnds();
     case SettingsSwitchBinding::ScreenRecordingNotifyAfterExportCompletes:
@@ -1528,6 +1530,9 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     if (binding == SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording) {
         return storage::RecordingSettings().setPreviewEffectsWhileRecording(value);
     }
+    if (binding == SettingsSwitchBinding::ScreenRecordingAutoZoom) {
+        return storage::RecordingSettings().setAutoZoom(value);
+    }
     if (binding == SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds) {
         return storage::RecordingSettings().setAutoExitAfterRecordingEnds(value);
     }
@@ -1627,6 +1632,7 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     case SettingsSwitchBinding::ScreenRecordingAutoHideToolbar:
     case SettingsSwitchBinding::ScreenRecordingShowStatusPrompts:
     case SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording:
+    case SettingsSwitchBinding::ScreenRecordingAutoZoom:
     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
     case SettingsSwitchBinding::ScreenRecordingNotifyAfterExportCompletes:
     case SettingsSwitchBinding::ScreenRecordingDeleteFilesOnRecordingClose:

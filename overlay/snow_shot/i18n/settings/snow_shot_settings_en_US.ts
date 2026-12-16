@@ -2046,6 +2046,10 @@
             <translation>Auto</translation>
         </message>
         <message>
+            <source>Auto camera zoom</source>
+            <translation>Auto camera zoom</translation>
+        </message>
+        <message>
             <source>Auto execute after text recognition</source>
             <translation>Auto execute after text recognition</translation>
         </message>
@@ -5948,6 +5952,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip archives (*.zip);;All files (*.*)</translation>
+        </message>
+        <message>
+            <source>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</source>
+            <translation>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</translation>
         </message>
         <message>
             <source>fps</source>

@@ -2046,6 +2046,10 @@
             <translation>Авто</translation>
         </message>
         <message>
+            <source>Auto camera zoom</source>
+            <translation>Автоматическое приближение камеры</translation>
+        </message>
+        <message>
             <source>Auto execute after text recognition</source>
             <translation>Автоматически выполнять после распознавания текста</translation>
         </message>
@@ -5948,6 +5952,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Архивы Zip (*.zip);;Все файлы (*.*)</translation>
+        </message>
+        <message>
+            <source>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</source>
+            <translation>Приближайте и перемещайте кадр к кликам, набору текста и прокрутке, как оператор, при экспорте записи</translation>
         </message>
         <message>
             <source>fps</source>

@@ -1615,10 +1615,15 @@ struct ScreenRecordingController::Impl {
             sessionCaptureBackendPreference = settings.apiMode();
 #endif
             const auto sources = sessionOutputSettings.inputs;
-            sessionDeferred = postProcessingEnabled && sources.capturesScreen();
-            const uint32_t overlay = postProcessingEffect == QStringLiteral("playback_time")
-                                         ? SNOW_RECORDING_PLAYBACK_OVERLAY_PLAYBACK_TIME
-                                         : SNOW_RECORDING_PLAYBACK_OVERLAY_PROGRESS_BAR;
+            // Auto camera zoom re-frames the clip while it is exported, which
+            // requires the deferred pipeline even when post processing is off.
+            const bool autoZoom = settings.autoZoom();
+            sessionDeferred = (postProcessingEnabled || autoZoom) && sources.capturesScreen();
+            const uint32_t overlay =
+                !postProcessingEnabled ? SNOW_RECORDING_PLAYBACK_OVERLAY_NONE
+                : postProcessingEffect == QStringLiteral("playback_time")
+                    ? SNOW_RECORDING_PLAYBACK_OVERLAY_PLAYBACK_TIME
+                    : SNOW_RECORDING_PLAYBACK_OVERLAY_PROGRESS_BAR;
             const auto barSize = static_cast<uint32_t>(progressBarSize);
             const uint32_t barColor = packedRgba(progressBarColor);
             std::optional<RecordingKeyboardFont> keyboardFont;
@@ -1662,6 +1667,7 @@ struct ScreenRecordingController::Impl {
                 config.capture_fps = video->captureFps;
                 config.output_fps = video->targetFps;
                 config.mouse_effects_fps = static_cast<uint32_t>(settings.mouseEffectsFrameRate());
+                config.auto_zoom = autoZoom ? 1u : 0u;
                 config.maximum_width = static_cast<uint32_t>(video->maximumSize.width());
                 config.maximum_height = static_cast<uint32_t>(video->maximumSize.height());
                 config.codec = video->codec;
