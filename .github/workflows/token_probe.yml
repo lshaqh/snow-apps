@@ -6,13 +6,11 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe token write access
+      - name: Probe release creation
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "=== repo permissions field ==="
-          curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/lshaqh/snow-apps | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('permissions'))"
-          echo "=== create probe tag ==="
-          code=$(curl -s -o /tmp/tag.json -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" https://api.github.com/repos/lshaqh/snow-apps/git/refs -d "{\"ref\":\"refs/tags/token-probe-$${RANDOM}\",\"sha\":\"$GITHUB_SHA\"}")
+          echo "=== create probe release ==="
+          code=$(curl -s -o /tmp/rel.json -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" https://api.github.com/repos/lshaqh/snow-apps/releases -d '{"tag_name":"token-probe-release","name":"token probe release","draft":true}')
           echo "HTTP $code"
-          head -c 400 /tmp/tag.json; echo
+          head -c 500 /tmp/rel.json; echo
