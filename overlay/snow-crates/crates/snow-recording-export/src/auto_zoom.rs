@@ -137,7 +137,7 @@ impl CameraTrack {
         }
         if !time.is_finite() {
             return match (self.keyframes.first(), self.keyframes.last()) {
-                (Some(first), Some(last)) if time == f64::NEG_INFINITY => *first,
+                (Some(first), Some(_)) if time == f64::NEG_INFINITY => *first,
                 (Some(_), Some(last)) if time == f64::INFINITY => *last,
                 _ => CameraKeyframe::identity(0.0),
             };

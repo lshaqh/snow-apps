@@ -3106,6 +3106,7 @@ mod tests {
             audio_mode: 0,
             audio_bitrate_kbps: 0,
             mouse_effects_fps: 0,
+            auto_zoom: 0,
             system_audio_gain_db: 0,
             microphone_gain_db: 0,
             mouse_highlight_radius: snow_screen_recorder::EffectsConfig::default()
