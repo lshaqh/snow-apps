@@ -109,7 +109,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'bootstrap failed.' }
 
       - name: Save build caches
-        if: always() && inputs.with_vcpkg_cache
+        if: success() && inputs.with_vcpkg_cache
         uses: actions/cache/save@v4
         with:
           path: |
@@ -356,8 +356,10 @@ jobs:
           - 动态链接构建，比官方静态 Qt + NSIS 包大；不是签名发布件。
           - 未附带 tiny / medium OCR 模型。
           "@
+          # The workspace root is the upstream checkout, so gh would otherwise
+          # target mg-chao/snow-shot with this fork's token and get HTTP 403.
           gh release create $tag "snow-shot-win64-portable.zip" "snow-shot-win64-portable.zip.sha256" `
-            --title $title --notes $notes
+            -R $env:GITHUB_REPOSITORY --target main --title $title --notes $notes
           if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
 
       - name: Upload build logs
