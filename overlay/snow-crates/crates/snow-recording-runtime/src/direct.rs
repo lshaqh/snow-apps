@@ -158,6 +158,10 @@ pub struct DirectRecordingConfig {
     pub follow_mouse_options: snow_media::follow_mouse::FollowMouseOptions,
     /// Camera-style auto zoom/pan applied while exporting (needs the deferred pipeline).
     pub auto_zoom: bool,
+    /// Auto zoom preset: 0=far (1.5x), 1=standard (1.8x), 2=near (2.2x).
+    pub auto_zoom_intensity: u8,
+    /// Auto zoom preset: 0=low, 1=standard, 2=high (how fast the camera pulls back).
+    pub auto_zoom_sensitivity: u8,
     /// Preferred recording backend on Windows; other backends remain available as fallbacks.
     pub capture_backend: CaptureBackendKind,
     pub output_path: PathBuf,
@@ -202,6 +206,8 @@ impl DirectRecordingConfig {
             follow_mouse: false,
             follow_mouse_options: Default::default(),
             auto_zoom: false,
+            auto_zoom_intensity: 1,
+            auto_zoom_sensitivity: 1,
             keyboard_filter: Default::default(),
             webcam: None,
             audio_mode: Default::default(),
@@ -251,6 +257,8 @@ impl DirectRecordingConfig {
             playback_overlay,
             auto_zoom: snow_recording_model::AutoZoomConfig {
                 enabled: self.auto_zoom,
+                intensity: self.auto_zoom_intensity,
+                sensitivity: self.auto_zoom_sensitivity,
             },
             effects: snow_recording_model::EffectsConfig {
                 show_cursor: self.show_cursor,

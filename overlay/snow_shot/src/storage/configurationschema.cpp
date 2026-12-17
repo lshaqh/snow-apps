@@ -1329,6 +1329,8 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::Boolean},
     // Auto camera zoom: camera-style zoom/pan toward clicks, typing and scrolling on export.
     {u"screen_recording/auto_zoom", booleanDefault(false), ConfigurationValueKind::Boolean},
+    {u"screen_recording/auto_zoom_intensity", stringDefault(u"1"), ConfigurationValueKind::String},
+    {u"screen_recording/auto_zoom_sensitivity", stringDefault(u"1"), ConfigurationValueKind::String},
     // Folder the trim preview saved to last, so the next save dialog opens there.
     {u"screen_recording/last_export_directory", stringDefault(u""),
      ConfigurationValueKind::String},

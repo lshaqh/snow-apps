@@ -2610,6 +2610,34 @@ SettingsItemDefinition screenRecordingAutoZoomItem() {
         SettingsSwitchBinding::ScreenRecordingAutoZoom);
 }
 
+SettingsItemDefinition screenRecordingAutoZoomIntensityItem() {
+    return fixedSelectItem(
+        QStringLiteral("screen-recording.auto-zoom-intensity"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Camera zoom intensity"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "How far the camera pushes in toward the action: far, standard or near"),
+        QStringLiteral("screen_recording/auto_zoom_intensity"),
+        SettingsSelectBinding::ScreenRecordingAutoZoomIntensity,
+        {{QStringLiteral("0"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Far"))},
+         {QStringLiteral("1"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Standard"))},
+         {QStringLiteral("2"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Near"))}});
+}
+
+SettingsItemDefinition screenRecordingAutoZoomSensitivityItem() {
+    return fixedSelectItem(
+        QStringLiteral("screen-recording.auto-zoom-sensitivity"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Camera zoom sensitivity"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "How quickly the camera pulls back after the action stops: low, standard or high"),
+        QStringLiteral("screen_recording/auto_zoom_sensitivity"),
+        SettingsSelectBinding::ScreenRecordingAutoZoomSensitivity,
+        {{QStringLiteral("0"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Low"))},
+         {QStringLiteral("1"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Standard"))},
+         {QStringLiteral("2"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "High"))}});
+}
+
 SettingsItemDefinition screenRecordingNotifyAfterExportCompletesItem() {
     return switchItem(QStringLiteral("screen-recording.notify-after-export-completes"),
                       QT_TRANSLATE_NOOP("SettingsCatalog", "Notify after export completes"),
@@ -4873,6 +4901,8 @@ constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingInt
     {screenRecordingShowStatusPromptsItem},
     {screenRecordingPreviewEffectsWhileRecordingItem},
     {screenRecordingAutoZoomItem},
+    {screenRecordingAutoZoomIntensityItem},
+    {screenRecordingAutoZoomSensitivityItem},
 };
 
 constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
@@ -6748,6 +6778,12 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSelectBinding::ScreenRecordingEncodingPreset:
                         expectedKey = QStringLiteral("screen_recording/encoding_preset");
+                        break;
+                    case SettingsSelectBinding::ScreenRecordingAutoZoomIntensity:
+                        expectedKey = QStringLiteral("screen_recording/auto_zoom_intensity");
+                        break;
+                    case SettingsSelectBinding::ScreenRecordingAutoZoomSensitivity:
+                        expectedKey = QStringLiteral("screen_recording/auto_zoom_sensitivity");
                         break;
                     case SettingsSelectBinding::ScreenshotPdfPageSize:
                         expectedKey = QStringLiteral("screenshot/pdf_page_size");

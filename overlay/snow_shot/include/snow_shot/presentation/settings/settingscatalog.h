@@ -128,6 +128,8 @@ enum class SettingsSelectBinding {
     ToolbarSkinPosition,
     TrayMenuSkinPosition,
     FullscreenWindowFilter,
+    ScreenRecordingAutoZoomIntensity,
+    ScreenRecordingAutoZoomSensitivity,
 };
 
 struct SettingsSelectDefinition {

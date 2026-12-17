@@ -1721,7 +1721,35 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+                <message>
+            <source>Camera zoom intensity</source>
+            <translation>Camera zoom intensity</translation>
+        </message>
         <message>
+            <source>Camera zoom sensitivity</source>
+            <translation>Camera zoom sensitivity</translation>
+        </message>
+        <message>
+            <source>How far the camera pushes in toward the action: far, standard or near</source>
+            <translation>How far the camera pushes in toward the action: far, standard or near</translation>
+        </message>
+        <message>
+            <source>How quickly the camera pulls back after the action stops: low, standard or high</source>
+            <translation>How quickly the camera pulls back after the action stops: low, standard or high</translation>
+        </message>
+        <message>
+            <source>Far</source>
+            <translation>Far</translation>
+        </message>
+        <message>
+            <source>Near</source>
+            <translation>Near</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standard</translation>
+        </message>
+<message>
             <source> MiB</source>
             <translation> MiB</translation>
         </message>

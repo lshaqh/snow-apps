@@ -693,6 +693,10 @@ class RecordingSettings final {
     bool setPreviewEffectsWhileRecording(bool enabled) const;
     [[nodiscard]] bool autoZoom() const;
     bool setAutoZoom(bool enabled) const;
+    [[nodiscard]] QString autoZoomIntensity() const;
+    bool setAutoZoomIntensity(const QString& value) const;
+    [[nodiscard]] QString autoZoomSensitivity() const;
+    bool setAutoZoomSensitivity(const QString& value) const;
     [[nodiscard]] QString lastExportDirectory() const;
     bool setLastExportDirectory(const QString& directory) const;
     [[nodiscard]] bool notifyAfterExportCompletes() const;

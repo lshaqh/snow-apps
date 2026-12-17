@@ -127,13 +127,30 @@ impl PlaybackOverlay {
 }
 
 /// Camera-style auto zoom (auto pan/zoom) applied while the recording is exported.
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+/// `intensity` and `sensitivity` are 0..=2 (far/standard/near and low/standard/high).
+/// 1 is the standard preset; older metadata defaults to it.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AutoZoomConfig {
     pub enabled: bool,
+    pub intensity: u8,
+    pub sensitivity: u8,
+}
+
+impl Default for AutoZoomConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            intensity: 1,
+            sensitivity: 1,
+        }
+    }
 }
 
 impl AutoZoomConfig {
     pub fn validate(&self) -> Result<(), String> {
+        if self.intensity > 2 || self.sensitivity > 2 {
+            return Err("auto zoom intensity and sensitivity must be in 0..=2".into());
+        }
         Ok(())
     }
 }
@@ -272,7 +289,8 @@ const LEGACY_RENDER_METADATA_MAGIC: &[u8] = b"SNOWRENDER\0\x01";
 const V2_RENDER_METADATA_MAGIC: &[u8] = b"SNOWRENDER\0\x02";
 const V3_RENDER_METADATA_MAGIC: &[u8] = b"SNOWRENDER\0\x03";
 const V4_RENDER_METADATA_MAGIC: &[u8] = b"SNOWRENDER\0\x04";
-const RENDER_METADATA_MAGIC: &[u8] = b"SNOWRENDER\0\x05";
+const V5_RENDER_METADATA_MAGIC: &[u8] = b"SNOWRENDER\0\x05";
+const RENDER_METADATA_MAGIC: &[u8] = b"SNOWRENDER\0\x06";
 const MAX_RENDER_METADATA_BYTES: u64 = 4 * 1024 * 1024;
 
 // Bincode encodes fields positionally. Keep the version-1 layout explicit so adding
@@ -428,6 +446,53 @@ impl From<V4RenderMetadata> for RenderMetadata {
     }
 }
 
+// Version 5 carried only the auto zoom on/off switch; the intensity and
+// sensitivity presets were introduced in version 6. Preserve the old layout
+// positionally so recordings made before the presets still decode.
+#[derive(Serialize, Deserialize)]
+struct V5AutoZoomConfig {
+    enabled: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+struct V5RenderConfig {
+    output_width: u32,
+    output_height: u32,
+    output_fps: u32,
+    effects: EffectsConfig,
+    playback_overlay: PlaybackOverlay,
+    auto_zoom: V5AutoZoomConfig,
+}
+
+#[derive(Serialize, Deserialize)]
+struct V5RenderMetadata {
+    render: V5RenderConfig,
+    timeline: FinalizedTimeline,
+    coded_width: u32,
+    coded_height: u32,
+}
+
+impl From<V5RenderMetadata> for RenderMetadata {
+    fn from(metadata: V5RenderMetadata) -> Self {
+        Self {
+            render: RenderConfig {
+                output_width: metadata.render.output_width,
+                output_height: metadata.render.output_height,
+                output_fps: metadata.render.output_fps,
+                effects: metadata.render.effects,
+                playback_overlay: metadata.render.playback_overlay,
+                auto_zoom: AutoZoomConfig {
+                    enabled: metadata.render.auto_zoom.enabled,
+                    ..AutoZoomConfig::default()
+                },
+            },
+            timeline: metadata.timeline,
+            coded_width: metadata.coded_width,
+            coded_height: metadata.coded_height,
+        }
+    }
+}
+
 pub fn write_render_metadata(
     path: &std::path::Path,
     metadata: &RenderMetadata,
@@ -473,6 +538,7 @@ fn decode_render_metadata(input: impl std::io::Read) -> crate::Result<RenderMeta
     let mut magic = [0u8; 12];
     input.read_exact(&mut magic)?;
     if magic != RENDER_METADATA_MAGIC
+        && magic != V5_RENDER_METADATA_MAGIC
         && magic != V4_RENDER_METADATA_MAGIC
         && magic != LEGACY_RENDER_METADATA_MAGIC
         && magic != V3_RENDER_METADATA_MAGIC
@@ -496,6 +562,10 @@ fn decode_render_metadata(input: impl std::io::Read) -> crate::Result<RenderMeta
     } else if magic == V3_RENDER_METADATA_MAGIC {
         options
             .deserialize_from::<_, LegacyRenderMetadata<EffectsConfig>>(&mut input)
+            .map(RenderMetadata::from)
+    } else if magic == V5_RENDER_METADATA_MAGIC {
+        options
+            .deserialize_from::<_, V5RenderMetadata>(&mut input)
             .map(RenderMetadata::from)
     } else if magic == V4_RENDER_METADATA_MAGIC {
         options

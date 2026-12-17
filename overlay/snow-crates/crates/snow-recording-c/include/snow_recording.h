@@ -218,7 +218,7 @@ typedef struct SnowCaptureExclusions {
 } SnowCaptureExclusions;
 #endif
 
-#define SNOW_CAPTURE_DIRECT_RECORDING_CONFIG_VERSION 22u
+#define SNOW_CAPTURE_DIRECT_RECORDING_CONFIG_VERSION 23u
 
 /* Strings are bounded UTF-8 key names, copied during session creation. */
 typedef struct SnowCaptureKeyboardLabel {
@@ -324,6 +324,10 @@ typedef struct SnowCaptureDirectRecordingConfig {
     /* Version 22: automatic camera zoom applied when the recording is exported.
        0 disables, 1 enables. Older versions keep zoom off. */
     uint32_t auto_zoom;
+    /* Version 23: auto zoom presets, 0..2 (far/standard/near and low/standard/high).
+       Older versions keep the standard preset. */
+    uint32_t auto_zoom_intensity;
+    uint32_t auto_zoom_sensitivity;
 } SnowCaptureDirectRecordingConfig;
 
 #define SNOW_RECORDING_DEFERRED_OPTIONS_VERSION 3u

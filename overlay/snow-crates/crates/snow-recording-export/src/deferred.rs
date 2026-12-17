@@ -656,12 +656,17 @@ pub(crate) fn render_planned_video(
             canvas,
             metadata.timeline.duration_ms() as f64 / 1000.0,
         );
-        let plan = crate::auto_zoom::plan_auto_zoom(
-            &telemetry,
-            crate::auto_zoom::ZoomIntensity::Standard,
-            crate::auto_zoom::ZoomSensitivity::Standard,
-            config.fps,
-        );
+        let intensity = match metadata.render.auto_zoom.intensity {
+            0 => crate::auto_zoom::ZoomIntensity::Light,
+            2 => crate::auto_zoom::ZoomIntensity::Strong,
+            _ => crate::auto_zoom::ZoomIntensity::Standard,
+        };
+        let sensitivity = match metadata.render.auto_zoom.sensitivity {
+            0 => crate::auto_zoom::ZoomSensitivity::Low,
+            2 => crate::auto_zoom::ZoomSensitivity::High,
+            _ => crate::auto_zoom::ZoomSensitivity::Standard,
+        };
+        let plan = crate::auto_zoom::plan_auto_zoom(&telemetry, intensity, sensitivity, config.fps);
         (!plan.is_identity()).then_some(plan)
     } else {
         None

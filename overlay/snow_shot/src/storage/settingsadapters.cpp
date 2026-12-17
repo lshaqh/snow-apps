@@ -2760,6 +2760,22 @@ bool RecordingSettings::setAutoZoom(bool enabled) const {
     return cache().setValue(QStringLiteral("screen_recording/auto_zoom"), enabled);
 }
 
+QString RecordingSettings::autoZoomIntensity() const {
+    return cache().value(QStringLiteral("screen_recording/auto_zoom_intensity")).toString();
+}
+
+bool RecordingSettings::setAutoZoomIntensity(const QString& value) const {
+    return cache().setValue(QStringLiteral("screen_recording/auto_zoom_intensity"), value);
+}
+
+QString RecordingSettings::autoZoomSensitivity() const {
+    return cache().value(QStringLiteral("screen_recording/auto_zoom_sensitivity")).toString();
+}
+
+bool RecordingSettings::setAutoZoomSensitivity(const QString& value) const {
+    return cache().setValue(QStringLiteral("screen_recording/auto_zoom_sensitivity"), value);
+}
+
 QString RecordingSettings::lastExportDirectory() const {
     return cache().value(QStringLiteral("screen_recording/last_export_directory")).toString();
 }

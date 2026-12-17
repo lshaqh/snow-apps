@@ -1618,6 +1618,15 @@ struct ScreenRecordingController::Impl {
             // Auto camera zoom re-frames the clip while it is exported, which
             // requires the deferred pipeline even when post processing is off.
             const bool autoZoom = settings.autoZoom();
+            // Presets are stored as "0"/"1"/"2"; anything else falls back to
+            // the standard preset so a hand-edited config cannot kill zooming.
+            const auto zoomPreset = [](const QString& raw) -> uint32_t {
+                bool ok = false;
+                const int value = raw.toInt(&ok);
+                return ok && value >= 0 && value <= 2 ? static_cast<uint32_t>(value) : 1u;
+            };
+            const uint32_t autoZoomIntensity = zoomPreset(settings.autoZoomIntensity());
+            const uint32_t autoZoomSensitivity = zoomPreset(settings.autoZoomSensitivity());
             sessionDeferred = (postProcessingEnabled || autoZoom) && sources.capturesScreen();
             const uint32_t overlay =
                 !postProcessingEnabled ? SNOW_RECORDING_PLAYBACK_OVERLAY_NONE
@@ -1668,6 +1677,8 @@ struct ScreenRecordingController::Impl {
                 config.output_fps = video->targetFps;
                 config.mouse_effects_fps = static_cast<uint32_t>(settings.mouseEffectsFrameRate());
                 config.auto_zoom = autoZoom ? 1u : 0u;
+                config.auto_zoom_intensity = autoZoomIntensity;
+                config.auto_zoom_sensitivity = autoZoomSensitivity;
                 config.maximum_width = static_cast<uint32_t>(video->maximumSize.width());
                 config.maximum_height = static_cast<uint32_t>(video->maximumSize.height());
                 config.codec = video->codec;

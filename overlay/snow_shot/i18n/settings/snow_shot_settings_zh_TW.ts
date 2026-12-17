@@ -1721,7 +1721,35 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+                <message>
+            <source>Camera zoom intensity</source>
+            <translation>運鏡強度</translation>
+        </message>
         <message>
+            <source>Camera zoom sensitivity</source>
+            <translation>運鏡靈敏度</translation>
+        </message>
+        <message>
+            <source>How far the camera pushes in toward the action: far, standard or near</source>
+            <translation>鏡頭向操作位置推近的程度：遠、標準或近</translation>
+        </message>
+        <message>
+            <source>How quickly the camera pulls back after the action stops: low, standard or high</source>
+            <translation>操作停止後鏡頭拉遠的快慢：低、標準或高</translation>
+        </message>
+        <message>
+            <source>Far</source>
+            <translation>遠</translation>
+        </message>
+        <message>
+            <source>Near</source>
+            <translation>近</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>標準</translation>
+        </message>
+<message>
             <source> MiB</source>
             <translation> MiB</translation>
         </message>

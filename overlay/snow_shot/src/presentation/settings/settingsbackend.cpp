@@ -695,6 +695,10 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
         return storage::RecordingSettings().encodingPreset();
     case SettingsSelectBinding::ScreenRecordingExportEncodingPreset:
         return storage::RecordingSettings().exportEncodingPreset();
+    case SettingsSelectBinding::ScreenRecordingAutoZoomIntensity:
+        return storage::RecordingSettings().autoZoomIntensity();
+    case SettingsSelectBinding::ScreenRecordingAutoZoomSensitivity:
+        return storage::RecordingSettings().autoZoomSensitivity();
     case SettingsSelectBinding::ScreenshotPdfPageSize:
         return storage::ScreenshotSettings().pdfPageSize();
     case SettingsSelectBinding::ScreenshotImageFormat:
@@ -976,6 +980,10 @@ bool BuiltInSettingsBackend::applySelectValue(SettingsSelectBinding binding,
         return storage::RecordingSettings().setEncodingPreset(value.toString());
     case SettingsSelectBinding::ScreenRecordingExportEncodingPreset:
         return storage::RecordingSettings().setExportEncodingPreset(value.toString());
+    case SettingsSelectBinding::ScreenRecordingAutoZoomIntensity:
+        return storage::RecordingSettings().setAutoZoomIntensity(value.toString());
+    case SettingsSelectBinding::ScreenRecordingAutoZoomSensitivity:
+        return storage::RecordingSettings().setAutoZoomSensitivity(value.toString());
     case SettingsSelectBinding::ScreenshotPdfPageSize:
         return storage::ScreenshotSettings().setPdfPageSize(value.toString());
     case SettingsSelectBinding::ScreenshotImageFormat:
