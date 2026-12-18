@@ -331,7 +331,7 @@ jobs:
           - 未附带 tiny / medium OCR 模型。
           "@
           gh release create $tag "snow-shot-win64-portable.zip" "snow-shot-win64-portable.zip.sha256" `
-            -R $env:GITHUB_REPOSITORY --target main --title $title --notes $notes
+            -R $env:GITHUB_REPOSITORY --target "${{ github.ref_name }}" --title $title --notes $notes
           if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
 
       - name: Upload build logs
