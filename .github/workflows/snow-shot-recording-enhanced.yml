@@ -40,9 +40,10 @@ jobs:
               Select-Object -ExpandProperty Name
           }
 
-      - name: Check out this repository
+      - name: Check out the recording-enhanced branch
         uses: actions/checkout@v4
         with:
+          ref: recording-enhanced-1.8.2
           submodules: recursive
 
       - name: Install Qt 6.12.0 desktop kit (dynamic)
