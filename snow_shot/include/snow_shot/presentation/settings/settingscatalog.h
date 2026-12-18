@@ -128,6 +128,8 @@ enum class SettingsSelectBinding {
     ToolbarSkinPosition,
     TrayMenuSkinPosition,
     FullscreenWindowFilter,
+    ScreenRecordingAutoZoomIntensity,
+    ScreenRecordingAutoZoomSensitivity,
 };
 
 struct SettingsSelectDefinition {
@@ -184,6 +186,8 @@ enum class SettingsSwitchBinding {
     ScreenRecordingCaptureToolbar,
     ScreenRecordingAutoHideToolbar,
     ScreenRecordingShowStatusPrompts,
+    ScreenRecordingPreviewEffectsWhileRecording,
+    ScreenRecordingAutoZoom,
     ScreenRecordingAutoExitAfterRecordingEnds,
     ScreenRecordingNotifyAfterExportCompletes,
     ScreenRecordingDeleteFilesOnRecordingClose,

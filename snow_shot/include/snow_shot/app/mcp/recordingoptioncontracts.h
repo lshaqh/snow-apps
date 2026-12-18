@@ -43,6 +43,17 @@ inline const QJsonObject& recordingAutomationOptionContracts() {
              {QStringLiteral("type"), QStringLiteral("integer")},
              {QStringLiteral("minimum"), -24},
              {QStringLiteral("maximum"), 24}}},
+        {QStringLiteral("microphone_denoise"),
+         QJsonObject{
+             {QStringLiteral("type"), QStringLiteral("boolean")}}},
+        {QStringLiteral("spotlight_enabled"),
+         QJsonObject{
+             {QStringLiteral("type"), QStringLiteral("boolean")}}},
+        {QStringLiteral("spotlight_radius"),
+         QJsonObject{
+             {QStringLiteral("type"), QStringLiteral("integer")},
+             {QStringLiteral("minimum"), 48},
+             {QStringLiteral("maximum"), 720}}},
         {QStringLiteral("audio_quality"),
          QJsonObject{
              {QStringLiteral("type"), QStringLiteral("string")},

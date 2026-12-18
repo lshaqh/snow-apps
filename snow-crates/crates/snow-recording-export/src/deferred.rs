@@ -446,6 +446,138 @@ pub fn render_bundle_range_with_speed(
     plan.render(cancellation, progress)
 }
 
+/// Convert the recorded input stream into normalised camera telemetry. Pointer
+/// samples are mapped through the desktop viewport that was active at capture
+/// time; clicks are already expressed in canvas pixels.
+fn build_auto_zoom_telemetry(
+    events: &[snow_recording_model::RecordedInputEvent],
+    canvas: (u32, u32),
+    duration_seconds: f64,
+) -> crate::auto_zoom::ZoomTelemetry {
+    use crate::auto_zoom::{
+        ZoomInputEvent, ZoomInputKind, ZoomMouseButton, ZoomTelemetry,
+    };
+    let width = f64::from(canvas.0.max(1));
+    let height = f64::from(canvas.1.max(1));
+    let mut telemetry = ZoomTelemetry {
+        cursor: Vec::new(),
+        events: Vec::new(),
+        duration: duration_seconds,
+        selection_width: width,
+        selection_height: height,
+    };
+    let mut viewport: Option<snow_recording_model::input::PointerViewport> = None;
+    let mut last_pointer: Option<(f64, f64)> = None;
+    for event in events {
+        let time = event.timestamp_ms as f64 / 1000.0;
+        match &event.event {
+            snow_recording_model::RecordedInput::DesktopPointerViewport(view) => {
+                viewport = Some(*view);
+            }
+            snow_recording_model::RecordedInput::DesktopPointerSample(sample) => {
+                let normalized = sample.position.and_then(|(dx, dy)| {
+                    let view = viewport?;
+                    if view.desktop.width <= 0.0 || view.desktop.height <= 0.0 {
+                        return None;
+                    }
+                    let px = f64::from(view.content.x)
+                        + (dx - view.desktop.x) / view.desktop.width
+                            * f64::from(view.content.width);
+                    let py = f64::from(view.content.y)
+                        + (dy - view.desktop.y) / view.desktop.height
+                            * f64::from(view.content.height);
+                    Some((px / width, py / height))
+                });
+                record_zoom_pointer(
+                    &mut telemetry.cursor,
+                    &mut last_pointer,
+                    time,
+                    normalized,
+                );
+            }
+            snow_recording_model::RecordedInput::PointerSample(sample) => {
+                let normalized = sample
+                    .position
+                    .map(|(x, y)| (f64::from(x) / width, f64::from(y) / height));
+                record_zoom_pointer(
+                    &mut telemetry.cursor,
+                    &mut last_pointer,
+                    time,
+                    normalized,
+                );
+            }
+            snow_recording_model::RecordedInput::Pointer { position, .. } => {
+                let normalized = (*position)
+                    .map(|(x, y)| (f64::from(x) / width, f64::from(y) / height));
+                record_zoom_pointer(
+                    &mut telemetry.cursor,
+                    &mut last_pointer,
+                    time,
+                    normalized,
+                );
+            }
+            snow_recording_model::RecordedInput::Click(click) => {
+                let button = match click.button {
+                    snow_recording_model::InputMouseButton::Left => ZoomMouseButton::Left,
+                    snow_recording_model::InputMouseButton::Right => ZoomMouseButton::Right,
+                    _ => ZoomMouseButton::Other,
+                };
+                telemetry.events.push(ZoomInputEvent {
+                    time,
+                    kind: if click.down {
+                        ZoomInputKind::MouseDown
+                    } else {
+                        ZoomInputKind::MouseUp
+                    },
+                    x: f64::from(click.x) / width,
+                    y: f64::from(click.y) / height,
+                    button: Some(button),
+                });
+            }
+            snow_recording_model::RecordedInput::Scroll(_) => {
+                let (x, y) = last_pointer.unwrap_or((0.5, 0.5));
+                telemetry.events.push(ZoomInputEvent {
+                    time,
+                    kind: ZoomInputKind::Scroll,
+                    x,
+                    y,
+                    button: None,
+                });
+            }
+            snow_recording_model::RecordedInput::Key(key) if key.down => {
+                telemetry.events.push(ZoomInputEvent {
+                    time,
+                    kind: ZoomInputKind::KeyDown,
+                    x: 0.5,
+                    y: 0.5,
+                    button: None,
+                });
+            }
+            _ => {}
+        }
+    }
+    telemetry
+}
+
+fn record_zoom_pointer(
+    cursor: &mut Vec<crate::auto_zoom::ZoomCursorSample>,
+    last_pointer: &mut Option<(f64, f64)>,
+    time: f64,
+    normalized: Option<(f64, f64)>,
+) {
+    match normalized {
+        Some((x, y)) if (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y) => {
+            *last_pointer = Some((x, y));
+            cursor.push(crate::auto_zoom::ZoomCursorSample { time, x, y });
+        }
+        _ => cursor.push(crate::auto_zoom::ZoomCursorSample {
+            time,
+            x: -1.0,
+            y: -1.0,
+        }),
+    }
+}
+
 pub(crate) fn render_planned_video(
     plan: &ClipExportPlan,
     metadata: &RenderMetadata,
@@ -507,6 +639,40 @@ pub(crate) fn render_planned_video(
         .with_playback_origin(origin_ms);
     let mut inputs = InputStoreReader::from_bundle(path)?
         .ok_or_else(|| decode("recording input timeline is missing"))?;
+    // Camera-style auto zoom: plan shots from the recorded telemetry once and
+    // re-frame each composed frame through the sampled viewport while encoding.
+    let zoom_plan = if metadata.render.auto_zoom.enabled
+        && !config.format.is_animated_image()
+        && !output_hdr
+    {
+        let mut reader = InputStoreReader::from_bundle(path)?
+            .ok_or_else(|| decode("recording input timeline is missing"))?;
+        let mut input_events = Vec::new();
+        while let Some(event) = reader.next_event()? {
+            input_events.push(event);
+        }
+        let telemetry = build_auto_zoom_telemetry(
+            &input_events,
+            canvas,
+            metadata.timeline.duration_ms() as f64 / 1000.0,
+        );
+        let intensity = match metadata.render.auto_zoom.intensity {
+            0 => crate::auto_zoom::ZoomIntensity::Light,
+            2 => crate::auto_zoom::ZoomIntensity::Strong,
+            _ => crate::auto_zoom::ZoomIntensity::Standard,
+        };
+        let sensitivity = match metadata.render.auto_zoom.sensitivity {
+            0 => crate::auto_zoom::ZoomSensitivity::Low,
+            2 => crate::auto_zoom::ZoomSensitivity::High,
+            _ => crate::auto_zoom::ZoomSensitivity::Standard,
+        };
+        let plan = crate::auto_zoom::plan_auto_zoom(&telemetry, intensity, sensitivity, config.fps);
+        (!plan.is_identity()).then_some(plan)
+    } else {
+        None
+    };
+    let mut previous_zoom_camera: Option<crate::auto_zoom::CameraKeyframe> = None;
+    let mut zoom_scratch: Vec<u8> = Vec::new();
     let mut encoder_config = config.clone();
     let cores = crate::codec::auto_thread_count_from_physical_cores();
     let resize_pool = resize.as_ref().and_then(|plan| plan.offline_pool(cores));
@@ -662,9 +828,22 @@ pub(crate) fn render_planned_video(
         // settled frame must still erase the final visible animation pixels.
         // The encoder retains each format's bounded delay/frame-grid policy when
         // repeating the pending image, including fixed-rate retimed output.
+        let zoom_camera = zoom_plan
+            .as_ref()
+            .map(|plan| plan.sample(frame.timestamp_ms as f64 / 1000.0));
+        let zoom_camera_changed = match (&zoom_camera, &previous_zoom_camera) {
+            (Some(current), Some(previous)) => {
+                (current.scale - previous.scale).abs() > 1e-5
+                    || (current.center_x - previous.center_x).abs() > 1e-6
+                    || (current.center_y - previous.center_y).abs() > 1e-6
+            }
+            (Some(_), None) | (None, Some(_)) => true,
+            (None, None) => false,
+        };
         let hold_composition = !source_changed
             && previous_effects_idle
             && previous_effect_identity == Some(effect_identity)
+            && !zoom_camera_changed
             && reusable_effect_frame(&mut effects, frame.timestamp_ms);
         if hold_composition {
             #[cfg(feature = "bench-timing")]
@@ -727,6 +906,19 @@ pub(crate) fn render_planned_video(
             effects
                 .apply_rgba_at_playback_time(&mut rgba, frame, playback_ms)
                 .map_err(RecordingExportError::Export)?;
+            if let Some(camera) = &zoom_camera
+                && camera.scale > 1.0001
+            {
+                crate::auto_zoom::apply_camera_zoom(
+                    rgba.as_mut_slice(),
+                    canvas.0,
+                    canvas.1,
+                    camera.scale,
+                    camera.center_x,
+                    camera.center_y,
+                    &mut zoom_scratch,
+                );
+            }
             // Known changing animations cannot reuse prepared pixels. For
             // other slots, exact complete-pixel equality remains authoritative.
             encoder.set_frame_reuse(
@@ -760,6 +952,7 @@ pub(crate) fn render_planned_video(
         }
         previous_effect_identity = Some(effect_identity);
         previous_effects_idle = reusable_effect_frame(&mut effects, frame.timestamp_ms);
+        previous_zoom_camera = zoom_camera;
         #[cfg(feature = "bench-timing")]
         let stage_started = Instant::now();
         audio.emit_until(

@@ -2,6 +2,7 @@ pub mod backend;
 #[cfg(feature = "bench-internals")]
 pub mod benchmark;
 mod control;
+pub mod denoise;
 pub mod device;
 pub mod error;
 pub mod format;

@@ -1721,7 +1721,35 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+                <message>
+            <source>Camera zoom intensity</source>
+            <translation>运镜强度</translation>
+        </message>
         <message>
+            <source>Camera zoom sensitivity</source>
+            <translation>运镜灵敏度</translation>
+        </message>
+        <message>
+            <source>How far the camera pushes in toward the action: far, standard or near</source>
+            <translation>镜头向操作位置推近的程度：远、标准或近</translation>
+        </message>
+        <message>
+            <source>How quickly the camera pulls back after the action stops: low, standard or high</source>
+            <translation>操作停止后镜头拉远的快慢：低、标准或高</translation>
+        </message>
+        <message>
+            <source>Far</source>
+            <translation>远</translation>
+        </message>
+        <message>
+            <source>Near</source>
+            <translation>近</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>标准</translation>
+        </message>
+<message>
             <source> MiB</source>
             <translation> MiB</translation>
         </message>
@@ -2044,6 +2072,10 @@
         <message>
             <source>Auto</source>
             <translation>自动</translation>
+        </message>
+        <message>
+            <source>Auto camera zoom</source>
+            <translation>自动运镜</translation>
         </message>
         <message>
             <source>Auto execute after text recognition</source>
@@ -4298,6 +4330,14 @@
             <translation>预览和管理已保存的截图历史</translation>
         </message>
         <message>
+            <source>Preview effects while recording</source>
+            <translation>录制时显示鼠标特效</translation>
+        </message>
+        <message>
+            <source>Keep the pointer trail, click highlights and keystrokes visible on the recording region while recording. The exported file contains the effects either way</source>
+            <translation>在录制过程中把鼠标轨迹、点击高亮与按键保持在选区上可见。导出的文件无论如何都包含这些特效</translation>
+        </message>
+        <message>
             <source>Preview window groups, then release the shortcut keys to switch</source>
             <translation>预览窗口分组，松开所有快捷键后切换</translation>
         </message>
@@ -5940,6 +5980,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip 压缩包 (*.zip);;所有文件 (*.*)</translation>
+        </message>
+        <message>
+            <source>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</source>
+            <translation>导出录像时，像摄像师一样自动推近并平移到点击、打字和滚动的位置，让成片更有镜头感</translation>
         </message>
         <message>
             <source>fps</source>

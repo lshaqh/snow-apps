@@ -72,6 +72,11 @@ RecordingTrimSession::RecordingTrimSession(ScreenRecordingAreaWindow* area,
     m_panel->commitControlScale(adqt::widgets::controlScaleContextFor(m_toolbar->palette()));
     m_panel->replayRequested = [this] { seek(static_cast<int>(m_first), true); };
     m_panel->playbackToggleRequested = [this] { togglePlayback(); };
+    m_panel->closeRequested = [this] {
+        if (closeRequested)
+            closeRequested();
+    };
+    m_panel->loopChanged = [this](bool enabled) { setLoopEnabled(enabled); };
     m_panel->seekRequested = [this](int frame) { seek(frame, false); };
     m_panel->rangeChanged = [this](int first, int end, int preview) {
         m_first = static_cast<quint64>(first);
@@ -221,6 +226,15 @@ void RecordingTrimSession::togglePlayback() {
     }
     seek(static_cast<int>(frame), !m_playing);
 }
+void RecordingTrimSession::setLoopEnabled(bool enabled) {
+    m_loopEnabled = enabled;
+    if (m_panel && m_panel->loopEnabled() != enabled)
+        m_panel->setLoopEnabled(enabled);
+}
+bool RecordingTrimSession::loopEnabled() const {
+    return m_loopEnabled;
+}
+
 void RecordingTrimSession::setSpeed(quint32 percent) {
     if (!ready() || m_detached || percent == m_speedPercent)
         return;
@@ -349,11 +363,18 @@ void RecordingTrimSession::poll() {
         } else {
             snow_recording_clip_frame_destroy(lease);
         }
+        const bool wasPlaying = m_playing;
         m_position = preview.position_us;
         m_playing = preview.playing != 0;
         m_panel->setPosition(preview.position_us);
         m_panel->setPlaying(m_playing);
         m_timer.setInterval(preview.playing ? 16 : 100);
+        // The native player parks on the last frame when the range runs out.
+        // With loop enabled that park is the cue to start the range over, so a
+        // reviewer can watch the take repeatedly without seeking by hand.
+        if (m_loopEnabled && wasPlaying && !m_playing &&
+            preview.position_us + 1000 >= snow_recording_clip_boundary(m_clip, m_end))
+            seek(static_cast<int>(m_first), true);
     } else if (lease)
         snow_recording_clip_frame_destroy(lease);
     const QString error = nativeText([this](char* data, size_t capacity) {
@@ -438,9 +459,13 @@ void RecordingTrimSession::updatePresentation() {
 void RecordingTrimSession::chooseSavePath(const Selection& selection) {
     const QString suffix = selection.suffix;
     const QString filter = QStringLiteral("%1 (*.%2)").arg(suffix.toUpper(), suffix);
+    // Start where the user saved last time; the configured recording directory is
+    // only the fallback for the very first save.
+    const QString remembered = snow_shot::storage::RecordingSettings().lastExportDirectory();
+    const QString base = remembered.isEmpty() ? m_outputPath : remembered;
     auto* dialog =
         new QFileDialog(m_area, trimText(QT_TRANSLATE_NOOP("RecordingTrimSession", "Save to file")),
-                        nextOutput(m_outputPath, suffix, m_exportContext), filter);
+                        nextOutput(base, suffix, m_exportContext), filter);
     m_saveDialog = dialog;
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 #ifdef Q_OS_MACOS
@@ -666,6 +691,11 @@ void RecordingTrimSession::finishExport(bool ok, const QString& error, bool canc
     }
     if (ok)
         rememberPublication();
+    // Remember the destination folder so the next save dialog opens there instead
+    // of falling back to the configured recording directory.
+    if (ok && kind == ExportKind::Save && !completedPath.isEmpty())
+        snow_shot::storage::RecordingSettings().setLastExportDirectory(
+            QFileInfo(completedPath).absolutePath());
     if (ok && kind == ExportKind::Copy)
         copyRecording(completedPath);
     m_request.reset();

@@ -1721,7 +1721,35 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+                <message>
+            <source>Camera zoom intensity</source>
+            <translation>Camera zoom intensity</translation>
+        </message>
         <message>
+            <source>Camera zoom sensitivity</source>
+            <translation>Camera zoom sensitivity</translation>
+        </message>
+        <message>
+            <source>How far the camera pushes in toward the action: far, standard or near</source>
+            <translation>How far the camera pushes in toward the action: far, standard or near</translation>
+        </message>
+        <message>
+            <source>How quickly the camera pulls back after the action stops: low, standard or high</source>
+            <translation>How quickly the camera pulls back after the action stops: low, standard or high</translation>
+        </message>
+        <message>
+            <source>Far</source>
+            <translation>Far</translation>
+        </message>
+        <message>
+            <source>Near</source>
+            <translation>Near</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Standard</translation>
+        </message>
+<message>
             <source> MiB</source>
             <translation> MiB</translation>
         </message>
@@ -2044,6 +2072,10 @@
         <message>
             <source>Auto</source>
             <translation>Auto</translation>
+        </message>
+        <message>
+            <source>Auto camera zoom</source>
+            <translation>Auto camera zoom</translation>
         </message>
         <message>
             <source>Auto execute after text recognition</source>
@@ -4298,6 +4330,14 @@
             <translation>Preview and manage saved screenshot history</translation>
         </message>
         <message>
+            <source>Preview effects while recording</source>
+            <translation>Preview effects while recording</translation>
+        </message>
+        <message>
+            <source>Keep the pointer trail, click highlights and keystrokes visible on the recording region while recording. The exported file contains the effects either way</source>
+            <translation>Keep the pointer trail, click highlights and keystrokes visible on the recording region while recording. The exported file contains the effects either way</translation>
+        </message>
+        <message>
             <source>Preview window groups, then release the shortcut keys to switch</source>
             <translation>Preview window groups, then release the shortcut keys to switch</translation>
         </message>
@@ -5940,6 +5980,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip archives (*.zip);;All files (*.*)</translation>
+        </message>
+        <message>
+            <source>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</source>
+            <translation>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</translation>
         </message>
         <message>
             <source>fps</source>

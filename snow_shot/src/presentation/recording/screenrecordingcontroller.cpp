@@ -329,6 +329,9 @@ struct ScreenRecordingController::Impl {
         systemAudioEnabled = settings.systemAudioEnabled();
         microphoneGainDb = settings.microphoneGainDb();
         systemAudioGainDb = settings.systemAudioGainDb();
+        microphoneDenoise = settings.microphoneDenoise();
+        spotlightEnabled = settings.spotlightEnabled();
+        spotlightRadius = settings.spotlightRadius();
         outputFormat = settings.outputFormat();
         mouseTrailColor = settings.mouseTrailColor();
         mouseTrailDurationMs = settings.mouseTrailDurationMs();
@@ -447,6 +450,20 @@ struct ScreenRecordingController::Impl {
                         audioSettingsRefreshQueued = false;
                         refreshAudioGains();
                     });
+                });
+            QObject::connect(
+                &storage.configuration(), &snow_shot::storage::ConfigurationStore::valueChanged,
+                &owner, [this](const QString& key, const QJsonValue&) {
+                    if (automationOwned ||
+                        (key != QStringLiteral("screen_recording/microphone_denoise") &&
+                         key != QStringLiteral("screen_recording/spotlight_enabled") &&
+                         key != QStringLiteral("screen_recording/spotlight_radius")))
+                        return;
+                    const snow_shot::storage::RecordingSettings saved;
+                    setOption(microphoneDenoise, saved.microphoneDenoise());
+                    setOption(spotlightEnabled, saved.spotlightEnabled());
+                    setOption(spotlightRadius, saved.spotlightRadius());
+                    applyRecordingEnhancements();
                 });
         }
         exclusionPollTimer.setInterval(33);
@@ -1031,6 +1048,11 @@ struct ScreenRecordingController::Impl {
                              });
             QObject::connect(popover, &RecordingAudioGainPopover::surfaceVisibilityChanged,
                              uiSession->connections.get(), [this](bool) { syncAudioMeter(); });
+            if (microphone) {
+                QObject::connect(popover, &RecordingAudioGainPopover::denoiseChanged,
+                                 uiSession->connections.get(),
+                                 [this](bool enabled) { changeMicrophoneDenoise(enabled); });
+            }
         }
         QObject::connect(palette, &ScreenshotToolPalette::recordingOpenFolderRequested,
                          uiSession->connections.get(),
@@ -1323,8 +1345,13 @@ struct ScreenRecordingController::Impl {
             start();
             break;
         case Command::Stop:
-            if (sessionOutputSettings.chooseAtExport)
-                beginTrim(false);
+            // Interactive stops hand the take to the preview surface instead of
+            // publishing it straight into the configured recording folder. The
+            // preference keeps the old direct-export path available, and scripted
+            // sessions never depend on a window the user has to close.
+            if (!automationOwned &&
+                (previewAfterRecordingEnds() || sessionOutputSettings.chooseAtExport))
+                beginTrim(false, true);
             else
                 stop(false);
             break;
@@ -1570,7 +1597,10 @@ struct ScreenRecordingController::Impl {
             popover->hide();
         }
         syncPreview();
-        uiSession->preview->stopAndClear(true);
+        // The composited preview has to stay live for the whole take; only the
+        // direct-export path clears it once the encoder owns the region.
+        if (!previewEffectsWhileRecording())
+            uiSession->preview->stopAndClear(true);
         operation = QUuid::createUuid().toString(QUuid::Id128);
         operationTimer.start();
         const quint64 generation = startGeneration;
@@ -1607,14 +1637,31 @@ struct ScreenRecordingController::Impl {
             sessionCaptureBackendPreference = settings.apiMode();
 #endif
             const auto sources = sessionOutputSettings.inputs;
-            sessionDeferred = postProcessingEnabled && sources.capturesScreen();
-            const uint32_t overlay = postProcessingEffect == QStringLiteral("playback_time")
-                                         ? SNOW_RECORDING_PLAYBACK_OVERLAY_PLAYBACK_TIME
-                                         : SNOW_RECORDING_PLAYBACK_OVERLAY_PROGRESS_BAR;
+            // Auto camera zoom re-frames the clip while it is exported, which
+            // requires the deferred pipeline even when post processing is off.
+            const bool autoZoom = settings.autoZoom();
+            // Presets are stored as "0"/"1"/"2"; anything else falls back to
+            // the standard preset so a hand-edited config cannot kill zooming.
+            const auto zoomPreset = [](const QString& raw) -> uint32_t {
+                bool ok = false;
+                const int value = raw.toInt(&ok);
+                return ok && value >= 0 && value <= 2 ? static_cast<uint32_t>(value) : 1u;
+            };
+            const uint32_t autoZoomIntensity = zoomPreset(settings.autoZoomIntensity());
+            const uint32_t autoZoomSensitivity = zoomPreset(settings.autoZoomSensitivity());
+            sessionDeferred = (postProcessingEnabled || autoZoom) && sources.capturesScreen();
+            const uint32_t overlay =
+                !postProcessingEnabled ? SNOW_RECORDING_PLAYBACK_OVERLAY_NONE
+                : postProcessingEffect == QStringLiteral("playback_time")
+                    ? SNOW_RECORDING_PLAYBACK_OVERLAY_PLAYBACK_TIME
+                    : SNOW_RECORDING_PLAYBACK_OVERLAY_PROGRESS_BAR;
             const auto barSize = static_cast<uint32_t>(progressBarSize);
             const uint32_t barColor = packedRgba(progressBarColor);
             std::optional<RecordingKeyboardFont> keyboardFont;
-            areaCaptureExcluded = followsMouse();
+            // The region window paints the live effect overlay while recording,
+            // so it must stay out of the captured frames: the encoder burns the
+            // same effects in from the recorded input stream.
+            areaCaptureExcluded = followsMouse() || previewEffectsWhileRecording();
             refreshAreaCaptureExclusion();
             if (sources.capturesScreen() &&
                 !automationOptions.value(QStringLiteral("capture_toolbar"))
@@ -1651,6 +1698,9 @@ struct ScreenRecordingController::Impl {
                 config.capture_fps = video->captureFps;
                 config.output_fps = video->targetFps;
                 config.mouse_effects_fps = static_cast<uint32_t>(settings.mouseEffectsFrameRate());
+                config.auto_zoom = autoZoom ? 1u : 0u;
+                config.auto_zoom_intensity = autoZoomIntensity;
+                config.auto_zoom_sensitivity = autoZoomSensitivity;
                 config.maximum_width = static_cast<uint32_t>(video->maximumSize.width());
                 config.maximum_height = static_cast<uint32_t>(video->maximumSize.height());
                 config.codec = video->codec;
@@ -1852,6 +1902,7 @@ struct ScreenRecordingController::Impl {
         }
 
         recordingSession = std::move(result.session);
+        applyRecordingEnhancements();
         pendingOutputPath = result.outputPath;
         durationMilliseconds = 0;
         sessionStatus = ScreenshotToolPalette::RecordingSessionStatus::recording();
@@ -1907,6 +1958,7 @@ struct ScreenRecordingController::Impl {
     void resetTrim() {
         trimRequested = false;
         trimSaveWhenReady = false;
+        trimFromStop = false;
         if (trimSession)
             trimSession->detach();
         trimSession = nullptr;
@@ -1926,11 +1978,12 @@ struct ScreenRecordingController::Impl {
         return true;
     }
 
-    void beginTrim(bool save) {
+    void beginTrim(bool save, bool fromStop = false) {
         if (trimRequested || sessionStatus.busy() || !recordingSession || !uiSession)
             return;
         trimRequested = true;
         trimSaveWhenReady = save;
+        trimFromStop = fromStop;
         stop(false);
         uiSession->preview->stopAndClear();
         if (!followCaptureActive())
@@ -1939,10 +1992,15 @@ struct ScreenRecordingController::Impl {
                                                sessionOutputSettings.chooseAtExport);
         trimSession->presentationChanged = [this] { syncPreview(); };
         trimSession->reportError = [this](const QString& error) { showError(error); };
+        // The preview's own close button hands the region back for another take.
+        trimSession->closeRequested = [this] { exitTrim(); };
         trimSession->exported =
             [this, session = trimSession, autoExit = sessionOutputSettings.autoExitAfterExport,
              notify = sessionOutputSettings.notifyAfterExport](const QString& path) {
-                if (trimSession == session)
+                // Saving from a stop preview leaves the clip on screen so it can
+                // still be replayed or saved somewhere else; only explicit
+                // trim/export sessions follow the auto-exit preference.
+                if (trimSession == session && !trimFromStop)
                     autoExitAfterRecordingEnds(autoExit);
                 notifyExportCompleted(path, notify);
             };
@@ -2487,6 +2545,9 @@ struct ScreenRecordingController::Impl {
             {QStringLiteral("system_audio"), systemAudioEnabled},
             {QStringLiteral("system_audio_gain_db"), systemAudioGainDb},
             {QStringLiteral("microphone_gain_db"), microphoneGainDb},
+            {QStringLiteral("microphone_denoise"), microphoneDenoise},
+            {QStringLiteral("spotlight_enabled"), spotlightEnabled},
+            {QStringLiteral("spotlight_radius"), spotlightRadius},
             {QStringLiteral("show_cursor"), showCursor},
             {QStringLiteral("follow_mouse"), followMouse},
             {QStringLiteral("show_keyboard"), showKeyboard},
@@ -2583,6 +2644,18 @@ struct ScreenRecordingController::Impl {
             static_cast<void>(snow_recording_audio_monitor_set_gain(audioPreview, gainDb));
     }
 
+    void applyRecordingEnhancements() {
+        const int radius =
+            spotlightRadius < 48 ? 48 : (spotlightRadius > 720 ? 720 : spotlightRadius);
+        static_cast<void>(snow_recording_set_spotlight(spotlightEnabled ? 1u : 0u,
+                                                       static_cast<uint32_t>(radius), 90u));
+        if (recordingSession != nullptr) {
+            static_cast<void>(snow_recording_session_set_audio_denoise(
+                recordingSession.get(), SNOW_RECORDING_AUDIO_MICROPHONE,
+                microphoneDenoise ? 1u : 0u));
+        }
+    }
+
     void refreshAudioGains() {
         if (!audioSettingsRefreshPending || sessionStatus.busy() || automationOwned ||
             automationNextStart)
@@ -2596,6 +2669,9 @@ struct ScreenRecordingController::Impl {
         if (toolbarWindow) {
             toolbarWindow->palette()->setRecordingMicrophoneGainDb(microphoneGainDb);
             toolbarWindow->palette()->setRecordingSystemAudioGainDb(systemAudioGainDb);
+            auto* microphonePopover = toolbarWindow->palette()->recordingAudioGainPopover(true);
+            if (microphonePopover)
+                microphonePopover->setDenoiseEnabled(microphoneDenoise);
         }
     }
 
@@ -2609,6 +2685,15 @@ struct ScreenRecordingController::Impl {
                 settings.setMicrophoneGainDb(gainDb);
             else
                 settings.setSystemAudioGainDb(gainDb);
+        }
+    }
+
+    void changeMicrophoneDenoise(bool enabled) {
+        microphoneDenoise = enabled;
+        applyRecordingEnhancements();
+        if (!automationOwned) {
+            const snow_shot::storage::RecordingSettings settings;
+            settings.setMicrophoneDenoise(enabled);
         }
     }
 
@@ -2871,6 +2956,15 @@ struct ScreenRecordingController::Impl {
     }
 #endif
 
+    // Preferences are read on demand: a recording surface can stay open while the
+    // settings page changes, and the switches must take effect without a restart.
+    static bool previewAfterRecordingEnds() {
+        return snow_shot::storage::RecordingSettings().previewAfterRecordingEnds();
+    }
+    static bool previewEffectsWhileRecording() {
+        return snow_shot::storage::RecordingSettings().previewEffectsWhileRecording();
+    }
+
     void syncPreview() {
         const bool idle = !trimRequested && recordingOptionsEditable();
         if (uiSession) {
@@ -2907,7 +3001,18 @@ struct ScreenRecordingController::Impl {
             return;
         }
         if (!idle) {
-            uiSession->preview->setEligible(false);
+            const bool recordingLive =
+                startScheduled || recordingSession != nullptr ||
+                sessionStatus.state() != ScreenshotToolPalette::RecordingState::Idle;
+            // While a take is running the region keeps painting the composited
+            // preview when the preference is on, so the pointer trail, click
+            // rings and keystrokes on screen match what the encoder burns in.
+            // The configuration was frozen before the take started, and the
+            // region window is excluded from capture, so nothing is re-read and
+            // nothing is recorded twice. Turning it off falls back to the bare
+            // desktop for the duration of the take.
+            uiSession->preview->setEligible(!trimRequested && recordingLive &&
+                                            previewEffectsWhileRecording());
             return;
         }
         const auto output = outputSettings().profile;
@@ -3164,8 +3269,14 @@ struct ScreenRecordingController::Impl {
     QPointer<RecordingTrimSession> trimSession;
     bool trimRequested = false;
     bool trimSaveWhenReady = false;
+    // Set when Stop opened the preview: the clip stays on screen after saving and
+    // the staging copy is not treated like a finished export.
+    bool trimFromStop = false;
     QString retainedSourcePath;
     bool sessionDeferred = false;
+    bool microphoneDenoise = false;
+    bool spotlightEnabled = false;
+    int spotlightRadius = 180;
     bool postProcessingEnabled = false;
     QString postProcessingEffect = QStringLiteral("progress_bar");
     int progressBarSize = 12;
@@ -3628,6 +3739,12 @@ bool ScreenRecordingController::startAutomation(const QRect& region, const QJson
         options.value(QStringLiteral("system_audio_gain_db")).toInt(settings.systemAudioGainDb());
     s.microphoneGainDb =
         options.value(QStringLiteral("microphone_gain_db")).toInt(settings.microphoneGainDb());
+    microphoneDenoise =
+        options.value(QStringLiteral("microphone_denoise")).toBool(settings.microphoneDenoise());
+    spotlightEnabled =
+        options.value(QStringLiteral("spotlight_enabled")).toBool(settings.spotlightEnabled());
+    spotlightRadius =
+        options.value(QStringLiteral("spotlight_radius")).toInt(settings.spotlightRadius());
     s.startDelaySeconds =
         options.value(QStringLiteral("start_delay_seconds")).toInt(settings.startDelaySeconds());
     s.showCursor = options.value(QStringLiteral("show_cursor")).toBool(settings.showCursor());

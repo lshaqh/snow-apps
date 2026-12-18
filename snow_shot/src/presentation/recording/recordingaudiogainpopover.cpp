@@ -8,6 +8,7 @@
 #include "widgets/slider.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QEvent>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -105,6 +106,21 @@ void RecordingAudioGainPopover::setGainDb(int gainDb) {
     if (m_slider) {
         const QSignalBlocker blocker(m_slider);
         m_slider->setValue(m_gainDb);
+    }
+}
+
+bool RecordingAudioGainPopover::denoiseEnabled() const {
+    return m_denoiseEnabled;
+}
+
+void RecordingAudioGainPopover::setDenoiseEnabled(bool enabled) {
+    if (m_denoiseEnabled == enabled && (m_denoiseCheckBox == nullptr ||
+                                        m_denoiseCheckBox->isChecked() == enabled))
+        return;
+    m_denoiseEnabled = enabled;
+    if (m_denoiseCheckBox) {
+        const QSignalBlocker blocker(m_denoiseCheckBox);
+        m_denoiseCheckBox->setChecked(enabled);
     }
 }
 
@@ -212,6 +228,18 @@ QWidget* RecordingAudioGainPopover::createContent() {
         m_gainDb = gain;
         emit gainChanged(gain);
     });
+    if (m_source == Source::Microphone) {
+        m_denoiseCheckBox = new QCheckBox(content);
+        m_denoiseCheckBox->setObjectName(QStringLiteral("recordingMicrophoneDenoiseCheckBox"));
+        m_denoiseCheckBox->setChecked(m_denoiseEnabled);
+        layout->addWidget(m_denoiseCheckBox);
+        connect(m_denoiseCheckBox, &QCheckBox::toggled, this, [this](bool checked) {
+            if (m_denoiseEnabled == checked)
+                return;
+            m_denoiseEnabled = checked;
+            emit denoiseChanged(checked);
+        });
+    }
     connect(m_slider, &adqt::widgets::AdSlider::sliderDownChanged, this, [this](bool down) {
         const bool hoverEnabled =
             m_popover->triggers().testFlag(adqt::widgets::AdPopover::Trigger::Hover);
@@ -237,6 +265,11 @@ void RecordingAudioGainPopover::refreshText() {
                 gain > 0 ? QStringLiteral("+%1").arg(gain) : QString::number(gain);
             return tr("%1 dB").arg(amount);
         });
+    }
+    if (m_denoiseCheckBox) {
+        m_denoiseCheckBox->setText(tr("Reduce steady microphone noise"));
+        m_denoiseCheckBox->setToolTip(
+            tr("Suppress constant background noise while keeping speech audible"));
     }
 }
 

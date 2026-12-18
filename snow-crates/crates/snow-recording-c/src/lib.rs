@@ -478,6 +478,37 @@ pub extern "C" fn snow_recording_session_set_audio_gain(
         }
     }
 }
+/// Enables or disables steady-noise suppression for one audio source (0 system, 1 microphone).
+#[unsafe(no_mangle)]
+pub extern "C" fn snow_recording_session_set_audio_denoise(
+    session: *mut SnowRecordingSessionImpl,
+    source: u32,
+    enabled: u8,
+) -> u8 {
+    let source = match audio_source(source) {
+        Ok(source) => source,
+        Err(error) => {
+            set_last_error(error);
+            return 0;
+        }
+    };
+    let Some(control) = recording_audio_control(session) else {
+        return 0;
+    };
+    control.set_denoise_enabled(source, enabled != 0);
+    clear_last_error();
+    1
+}
+
+/// Configures the mouse-following spotlight. Radius is clamped to 48..720,
+/// strength to 0..200. Safe to call before or during a recording.
+#[unsafe(no_mangle)]
+pub extern "C" fn snow_recording_set_spotlight(enabled: u8, radius: u32, strength: u8) -> u8 {
+    snow_recording_effects::spotlight::configure(enabled != 0, radius, strength);
+    clear_last_error();
+    1
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn snow_recording_session_set_audio_metering(
     session: *mut SnowRecordingSessionImpl,
@@ -778,6 +809,9 @@ pub struct SnowCaptureDirectRecordingConfig {
     follow_mouse_reduce_jitter: u32,
     audio_bitrate_kbps: u32,
     mouse_effects_fps: u32,
+    auto_zoom: u32,
+    auto_zoom_intensity: u32,
+    auto_zoom_sensitivity: u32,
 }
 
 #[repr(C)]
@@ -787,7 +821,17 @@ struct SnowCaptureDirectRecordingConfigHeader {
     struct_size: u32,
 }
 
-pub const DIRECT_RECORDING_CONFIG_VERSION: u32 = 21;
+pub const DIRECT_RECORDING_CONFIG_VERSION: u32 = 23;
+const DIRECT_RECORDING_CONFIG_V22_FIELDS_SIZE: usize =
+    std::mem::offset_of!(SnowCaptureDirectRecordingConfig, auto_zoom_intensity);
+const DIRECT_RECORDING_CONFIG_V22_SIZE: u32 = DIRECT_RECORDING_CONFIG_V22_FIELDS_SIZE
+    .next_multiple_of(std::mem::align_of::<SnowCaptureDirectRecordingConfig>())
+    as u32;
+const DIRECT_RECORDING_CONFIG_V21_FIELDS_SIZE: usize =
+    std::mem::offset_of!(SnowCaptureDirectRecordingConfig, auto_zoom);
+const DIRECT_RECORDING_CONFIG_V21_SIZE: u32 = DIRECT_RECORDING_CONFIG_V21_FIELDS_SIZE
+    .next_multiple_of(std::mem::align_of::<SnowCaptureDirectRecordingConfig>())
+    as u32;
 const DIRECT_RECORDING_CONFIG_V20_FIELDS_SIZE: usize =
     std::mem::offset_of!(SnowCaptureDirectRecordingConfig, mouse_effects_fps);
 const DIRECT_RECORDING_CONFIG_V20_SIZE: u32 = DIRECT_RECORDING_CONFIG_V20_FIELDS_SIZE
@@ -867,6 +911,8 @@ fn direct_config_size(version: u32) -> Result<u32, String> {
         18 => Ok(DIRECT_RECORDING_CONFIG_V18_SIZE),
         19 => Ok(DIRECT_RECORDING_CONFIG_V19_SIZE),
         20 => Ok(DIRECT_RECORDING_CONFIG_V20_SIZE),
+        21 => Ok(DIRECT_RECORDING_CONFIG_V21_SIZE),
+        22 => Ok(DIRECT_RECORDING_CONFIG_V22_SIZE),
         DIRECT_RECORDING_CONFIG_VERSION => Ok(DIRECT_RECORDING_CONFIG_SIZE),
         _ => Err(format!(
             "unsupported direct recording config version: {version}"
@@ -1341,6 +1387,35 @@ fn parse_direct_recording_config(
     {
         return Err("follow mouse motion options must be zero or one".to_string());
     }
+    if config.version >= 22 && config.auto_zoom > 1 {
+        return Err("auto zoom must be zero or one".to_string());
+    }
+    if config.version >= 23 && (config.auto_zoom_intensity > 2 || config.auto_zoom_sensitivity > 2)
+    {
+        return Err("auto zoom intensity and sensitivity must be in 0..=2".to_string());
+    }
+    let auto_zoom = config.version >= 22 && config.auto_zoom != 0;
+    let auto_zoom_intensity = if config.version >= 23 {
+        config.auto_zoom_intensity as u8
+    } else {
+        1
+    };
+    let auto_zoom_sensitivity = if config.version >= 23 {
+        config.auto_zoom_sensitivity as u8
+    } else {
+        1
+    };
+    // Key timestamps drive the camera planner even when the keyboard overlay is
+    // hidden, so keep a keyboard observer configuration alive for auto zoom.
+    let keyboard = match parse_keyboard_config(config)? {
+        Some(keyboard) => Some(keyboard),
+        None if auto_zoom => {
+            let mut zoom_config = *config;
+            zoom_config.show_keyboard = 1;
+            parse_keyboard_config(&zoom_config)?
+        }
+        None => None,
+    };
     if config.version >= 17
         && [
             config.record_number_keys,
@@ -1443,6 +1518,9 @@ fn parse_direct_recording_config(
         } else {
             DirectRecordingConfig::DEFAULT_MOUSE_EFFECTS_FPS
         },
+        auto_zoom,
+        auto_zoom_intensity,
+        auto_zoom_sensitivity,
         maximum_width: (config.maximum_width != 0).then_some(config.maximum_width),
         maximum_height: (config.maximum_height != 0).then_some(config.maximum_height),
         codec,
@@ -1450,8 +1528,17 @@ fn parse_direct_recording_config(
         quality,
         prefer_hardware_encoder,
         show_cursor: config.show_cursor != 0,
-        keyboard: parse_keyboard_config(config)?,
-        keyboard_filter: if config.version >= 17 {
+        keyboard,
+        keyboard_filter: if auto_zoom && config.show_keyboard == 0 {
+            // Telemetry only: keep every key so typing drives the camera even
+            // when the keyboard overlay and its category filters are off.
+            snow_screen_recorder::KeyboardFilterConfig {
+                record_number_keys: true,
+                record_letters_and_symbols: true,
+                record_control_keys: true,
+                preserve_keyboard_shortcuts: true,
+            }
+        } else if config.version >= 17 {
             snow_screen_recorder::KeyboardFilterConfig {
                 record_number_keys: config.record_number_keys != 0,
                 record_letters_and_symbols: config.record_letters_and_symbols != 0,
@@ -1521,6 +1608,8 @@ unsafe fn read_direct_recording_config(
         DIRECT_RECORDING_CONFIG_V19_FIELDS_SIZE
     } else if header.version == 20 {
         DIRECT_RECORDING_CONFIG_V20_FIELDS_SIZE
+    } else if header.version == 21 {
+        DIRECT_RECORDING_CONFIG_V21_FIELDS_SIZE
     } else {
         required_size as usize
     };
@@ -2593,14 +2682,17 @@ mod tests {
 
     #[test]
     fn direct_recording_exclusion_abi_layout() {
-        assert_eq!(DIRECT_RECORDING_CONFIG_VERSION, 21);
+        assert_eq!(DIRECT_RECORDING_CONFIG_VERSION, 23);
         assert_eq!(direct_config_size(20).unwrap(), 336);
         assert_eq!(direct_config_size(19).unwrap(), 336);
         assert_eq!(
             std::mem::offset_of!(SnowCaptureDirectRecordingConfig, exclusions),
             192
         );
-        assert_eq!(DIRECT_RECORDING_CONFIG_SIZE, 344);
+        assert_eq!(
+            DIRECT_RECORDING_CONFIG_SIZE,
+            direct_config_size(22).unwrap() + 8
+        );
         assert_eq!(direct_config_size(18).unwrap(), 328);
         assert_eq!(direct_config_size(17).unwrap(), 320);
         assert_eq!(direct_config_size(16).unwrap(), 304);
@@ -3072,6 +3164,9 @@ mod tests {
             audio_mode: 0,
             audio_bitrate_kbps: 0,
             mouse_effects_fps: 0,
+            auto_zoom: 0,
+            auto_zoom_intensity: 1,
+            auto_zoom_sensitivity: 1,
             system_audio_gain_db: 0,
             microphone_gain_db: 0,
             mouse_highlight_radius: snow_screen_recorder::EffectsConfig::default()

@@ -16,6 +16,14 @@
             <translation>麥克風增益</translation>
         </message>
         <message>
+            <source>Reduce steady microphone noise</source>
+            <translation>減少持續的麥克風雜訊</translation>
+        </message>
+        <message>
+            <source>Suppress constant background noise while keeping speech audible</source>
+            <translation>抑制持續的背景雜訊，同時保持人聲清晰</translation>
+        </message>
+        <message>
             <source>System audio gain</source>
             <translation>系統音訊增益</translation>
         </message>
@@ -222,8 +230,24 @@
             <translation>音量</translation>
         </message>
         <message>
+            <source>Close preview</source>
+            <translation>關閉預覽</translation>
+        </message>
+        <message>
             <source>Export format</source>
             <translation>匯出格式</translation>
+        </message>
+        <message>
+            <source>Loop playback</source>
+            <translation>循環播放</translation>
+        </message>
+        <message>
+            <source>Loop playback: off</source>
+            <translation>循環播放：關</translation>
+        </message>
+        <message>
+            <source>Loop playback: on</source>
+            <translation>循環播放：開</translation>
         </message>
         <message>
             <source>Pause</source>

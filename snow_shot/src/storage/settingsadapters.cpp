@@ -2350,6 +2350,30 @@ bool RecordingSettings::setSystemAudioGainDb(int gainDb) const {
     return cache().setValue(QStringLiteral("screen_recording/system_audio_gain_db"), gainDb);
 }
 
+bool RecordingSettings::microphoneDenoise() const {
+    return cache().value(QStringLiteral("screen_recording/microphone_denoise")).toBool();
+}
+
+bool RecordingSettings::setMicrophoneDenoise(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/microphone_denoise"), enabled);
+}
+
+bool RecordingSettings::spotlightEnabled() const {
+    return cache().value(QStringLiteral("screen_recording/spotlight_enabled")).toBool();
+}
+
+bool RecordingSettings::setSpotlightEnabled(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/spotlight_enabled"), enabled);
+}
+
+int RecordingSettings::spotlightRadius() const {
+    return cache().value(QStringLiteral("screen_recording/spotlight_radius")).toInt();
+}
+
+bool RecordingSettings::setSpotlightRadius(int radius) const {
+    return cache().setValue(QStringLiteral("screen_recording/spotlight_radius"), radius);
+}
+
 QString RecordingSettings::screenRecordingClarity() const {
     return cache().value(QStringLiteral("screen_recording/clarity")).toString();
 }
@@ -2730,6 +2754,58 @@ bool RecordingSettings::autoExitAfterRecordingEnds() const {
 bool RecordingSettings::setAutoExitAfterRecordingEnds(bool enabled) const {
     return cache().setValue(QStringLiteral("screen_recording/auto_exit_after_recording_ends"),
                             enabled);
+}
+
+bool RecordingSettings::previewAfterRecordingEnds() const {
+    return cache().value(QStringLiteral("screen_recording/preview_after_recording_ends")).toBool();
+}
+
+bool RecordingSettings::setPreviewAfterRecordingEnds(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/preview_after_recording_ends"),
+                            enabled);
+}
+
+bool RecordingSettings::previewEffectsWhileRecording() const {
+    return cache()
+        .value(QStringLiteral("screen_recording/preview_effects_while_recording"))
+        .toBool();
+}
+
+bool RecordingSettings::setPreviewEffectsWhileRecording(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/preview_effects_while_recording"),
+                            enabled);
+}
+
+bool RecordingSettings::autoZoom() const {
+    return cache().value(QStringLiteral("screen_recording/auto_zoom")).toBool();
+}
+
+bool RecordingSettings::setAutoZoom(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/auto_zoom"), enabled);
+}
+
+QString RecordingSettings::autoZoomIntensity() const {
+    return cache().value(QStringLiteral("screen_recording/auto_zoom_intensity")).toString();
+}
+
+bool RecordingSettings::setAutoZoomIntensity(const QString& value) const {
+    return cache().setValue(QStringLiteral("screen_recording/auto_zoom_intensity"), value);
+}
+
+QString RecordingSettings::autoZoomSensitivity() const {
+    return cache().value(QStringLiteral("screen_recording/auto_zoom_sensitivity")).toString();
+}
+
+bool RecordingSettings::setAutoZoomSensitivity(const QString& value) const {
+    return cache().setValue(QStringLiteral("screen_recording/auto_zoom_sensitivity"), value);
+}
+
+QString RecordingSettings::lastExportDirectory() const {
+    return cache().value(QStringLiteral("screen_recording/last_export_directory")).toString();
+}
+
+bool RecordingSettings::setLastExportDirectory(const QString& directory) const {
+    return cache().setValue(QStringLiteral("screen_recording/last_export_directory"), directory);
 }
 
 bool RecordingSettings::notifyAfterExportCompletes() const {

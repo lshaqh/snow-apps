@@ -1721,7 +1721,35 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+                <message>
+            <source>Camera zoom intensity</source>
+            <translation>Интенсивность автоматического масштабирования</translation>
+        </message>
         <message>
+            <source>Camera zoom sensitivity</source>
+            <translation>Чувствительность автоматического масштабирования</translation>
+        </message>
+        <message>
+            <source>How far the camera pushes in toward the action: far, standard or near</source>
+            <translation>Насколько камера приближается к действию: далеко, стандартно или близко</translation>
+        </message>
+        <message>
+            <source>How quickly the camera pulls back after the action stops: low, standard or high</source>
+            <translation>Как быстро камера отходит назад после окончания действия: низко, стандартно или высоко</translation>
+        </message>
+        <message>
+            <source>Far</source>
+            <translation>Далеко</translation>
+        </message>
+        <message>
+            <source>Near</source>
+            <translation>Близко</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>Стандартно</translation>
+        </message>
+<message>
             <source> MiB</source>
             <translation> МиБ</translation>
         </message>
@@ -2044,6 +2072,10 @@
         <message>
             <source>Auto</source>
             <translation>Авто</translation>
+        </message>
+        <message>
+            <source>Auto camera zoom</source>
+            <translation>Автоматическое приближение камеры</translation>
         </message>
         <message>
             <source>Auto execute after text recognition</source>
@@ -4298,6 +4330,14 @@
             <translation>Просматривать историю сохранённых скриншотов и управлять ею</translation>
         </message>
         <message>
+            <source>Preview effects while recording</source>
+            <translation>Показывать эффекты при записи</translation>
+        </message>
+        <message>
+            <source>Keep the pointer trail, click highlights and keystrokes visible on the recording region while recording. The exported file contains the effects either way</source>
+            <translation>Показывать след курсора, подсветку щелчков и нажатия клавиш на области записи во время записи. В экспортируемый файл эффекты попадают в любом случае</translation>
+        </message>
+        <message>
             <source>Preview window groups, then release the shortcut keys to switch</source>
             <translation>Предпросмотр групп окон; отпустите клавиши, чтобы переключиться</translation>
         </message>
@@ -5940,6 +5980,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Архивы Zip (*.zip);;Все файлы (*.*)</translation>
+        </message>
+        <message>
+            <source>Zoom and pan toward clicks, typing and scrolling like a camera operator when the recording is exported</source>
+            <translation>Приближайте и перемещайте кадр к кликам, набору текста и прокрутке, как оператор, при экспорте записи</translation>
         </message>
         <message>
             <source>fps</source>

@@ -16,6 +16,14 @@
             <translation>Microphone gain</translation>
         </message>
         <message>
+            <source>Reduce steady microphone noise</source>
+            <translation>Reduce steady microphone noise</translation>
+        </message>
+        <message>
+            <source>Suppress constant background noise while keeping speech audible</source>
+            <translation>Suppress constant background noise while keeping speech audible</translation>
+        </message>
+        <message>
             <source>System audio gain</source>
             <translation>System audio gain</translation>
         </message>
@@ -222,8 +230,24 @@
             <translation>Audio volume</translation>
         </message>
         <message>
+            <source>Close preview</source>
+            <translation>Close preview</translation>
+        </message>
+        <message>
             <source>Export format</source>
             <translation>Export format</translation>
+        </message>
+        <message>
+            <source>Loop playback</source>
+            <translation>Loop playback</translation>
+        </message>
+        <message>
+            <source>Loop playback: off</source>
+            <translation>Loop playback: off</translation>
+        </message>
+        <message>
+            <source>Loop playback: on</source>
+            <translation>Loop playback: on</translation>
         </message>
         <message>
             <source>Pause</source>

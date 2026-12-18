@@ -37,9 +37,9 @@ pub use mouse::{
     write_mouse_records,
 };
 pub use render::{
-    EffectsConfig, FinalizedTimeline, KeyboardOverlayConfig, KeyboardOverlayFont, PlaybackOverlay,
-    RenderConfig, RenderFrame, RenderMetadata, read_bundle_render_metadata, read_render_metadata,
-    write_render_metadata,
+    AutoZoomConfig, EffectsConfig, FinalizedTimeline, KeyboardOverlayConfig, KeyboardOverlayFont,
+    PlaybackOverlay, RenderConfig, RenderFrame, RenderMetadata, read_bundle_render_metadata,
+    read_render_metadata, write_render_metadata,
 };
 pub use shared::{IntermediateRecordingProfile, VideoCodec, VideoEncodeConfig, VideoEncodingSpeed};
 pub use source::SourceDescription;

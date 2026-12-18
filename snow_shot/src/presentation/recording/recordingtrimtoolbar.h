@@ -21,6 +21,8 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     void setPosition(quint64 position);
     void setPlaying(bool playing);
     void setPlaybackAvailable(bool available);
+    void setLoopEnabled(bool enabled);
+    [[nodiscard]] bool loopEnabled() const;
     void setSpeedPercent(quint32 percent);
     [[nodiscard]] quint32 speedPercent() const;
     [[nodiscard]] int firstFrame() const;
@@ -30,9 +32,12 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     void commitControlScale(const adqt::widgets::AdControlScaleContext& context) override;
     std::function<void()> replayRequested;
     std::function<void()> playbackToggleRequested;
+    // Leaves the preview and restores the recording region selection.
+    std::function<void()> closeRequested;
     std::function<void(int)> seekRequested;
     std::function<void(int, int, int)> rangeChanged;
     std::function<void(quint32)> speedChanged;
+    std::function<void(bool)> loopChanged;
     std::function<bool(std::optional<quint32>)> volumePreviewChanged;
     std::function<void(quint32)> volumeChanged;
     std::function<void(const QString&)> formatChanged;
@@ -48,6 +53,7 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
   private:
     void retranslate();
     void updatePlaybackControl();
+    void updateLoopControl();
     void updateVolumeText();
     [[nodiscard]] int formatControlsWidth() const;
     void layoutHandles();
@@ -55,8 +61,10 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     [[nodiscard]] qreal xForFrame(int frame) const;
     [[nodiscard]] int frameAt(qreal x) const;
     [[nodiscard]] QRectF trackRect() const;
+    adqt::widgets::AdButton* m_close = nullptr;
     adqt::widgets::AdButton* m_replay = nullptr;
     adqt::widgets::AdButton* m_playPause = nullptr;
+    adqt::widgets::AdButton* m_loop = nullptr;
     adqt::widgets::AdSelect* m_speed = nullptr;
     adqt::widgets::AdSelect* m_format = nullptr;
     adqt::widgets::AdButton* m_volume = nullptr;
@@ -64,6 +72,7 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     QString m_exportFormat = QStringLiteral("mp4");
     quint32 m_volumePercent = 100;
     bool m_canChooseFormat = false;
+    bool m_loopEnabled = false;
     QSlider* m_first = nullptr;
     QSlider* m_end = nullptr;
     QSlider* m_dragging = nullptr;

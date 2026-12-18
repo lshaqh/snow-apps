@@ -41,6 +41,11 @@ class RecordingTrimSession final : public QObject {
     std::function<void(const QString&)> reportError;
     std::function<void(const QString&)> exported;
     std::function<void()> presentationChanged;
+    // Set by the controller so the panel's close button can retire the preview
+    // and hand the region back for another take.
+    std::function<void()> closeRequested;
+    void setLoopEnabled(bool enabled);
+    [[nodiscard]] bool loopEnabled() const;
 
   private:
     enum class Phase { Preparing, Trimming, Exporting };
@@ -146,6 +151,7 @@ class RecordingTrimSession final : public QObject {
     bool m_saveWhenReady = false;
     bool m_previewFailed = false;
     bool m_playing = false;
+    bool m_loopEnabled = false;
     QPointer<QFileDialog> m_saveDialog;
     QPointer<RecordingRenderDialog> m_dialog;
     double m_percent = 0;

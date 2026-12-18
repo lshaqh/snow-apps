@@ -2586,6 +2586,58 @@ SettingsItemDefinition screenRecordingShowStatusPromptsItem() {
         SettingsSwitchBinding::ScreenRecordingShowStatusPrompts);
 }
 
+SettingsItemDefinition screenRecordingPreviewEffectsWhileRecordingItem() {
+    return switchItem(
+        QStringLiteral("screen-recording.preview-effects-while-recording"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Preview effects while recording"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Keep the pointer trail, click highlights and keystrokes visible on the recording "
+            "region while recording. The exported file contains the effects either way"),
+        QStringLiteral("screen_recording/preview_effects_while_recording"),
+        SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording);
+}
+
+SettingsItemDefinition screenRecordingAutoZoomItem() {
+    return switchItem(
+        QStringLiteral("screen-recording.auto-zoom"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Auto camera zoom"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Zoom and pan toward clicks, typing and scrolling like a camera operator when the "
+            "recording is exported"),
+        QStringLiteral("screen_recording/auto_zoom"),
+        SettingsSwitchBinding::ScreenRecordingAutoZoom);
+}
+
+SettingsItemDefinition screenRecordingAutoZoomIntensityItem() {
+    return fixedSelectItem(
+        QStringLiteral("screen-recording.auto-zoom-intensity"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Camera zoom intensity"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "How far the camera pushes in toward the action: far, standard or near"),
+        QStringLiteral("screen_recording/auto_zoom_intensity"),
+        SettingsSelectBinding::ScreenRecordingAutoZoomIntensity,
+        {{QStringLiteral("0"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Far"))},
+         {QStringLiteral("1"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Standard"))},
+         {QStringLiteral("2"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Near"))}});
+}
+
+SettingsItemDefinition screenRecordingAutoZoomSensitivityItem() {
+    return fixedSelectItem(
+        QStringLiteral("screen-recording.auto-zoom-sensitivity"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Camera zoom sensitivity"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "How quickly the camera pulls back after the action stops: low, standard or high"),
+        QStringLiteral("screen_recording/auto_zoom_sensitivity"),
+        SettingsSelectBinding::ScreenRecordingAutoZoomSensitivity,
+        {{QStringLiteral("0"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Low"))},
+         {QStringLiteral("1"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Standard"))},
+         {QStringLiteral("2"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "High"))}});
+}
+
 SettingsItemDefinition screenRecordingNotifyAfterExportCompletesItem() {
     return switchItem(QStringLiteral("screen-recording.notify-after-export-completes"),
                       QT_TRANSLATE_NOOP("SettingsCatalog", "Notify after export completes"),
@@ -3441,19 +3493,6 @@ SettingsItemDefinition clearPinnedHistoryItem() {
         payload,
     };
 }
-
-#if !SNOW_SHOT_EDITION_MINI
-SettingsItemDefinition cloudSettingsSyncItem() {
-    return {
-        QStringLiteral("storage.cloud-settings-sync"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Cloud settings sync")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Share preferences across devices signed in to the same account")),
-        {},
-        {},
-        SettingsCustomDefinition{SettingsCustomRenderer::CloudSettingsSync}};
-}
-#endif
 
 SettingsItemDefinition storageStatusItem() {
     return {
@@ -4847,6 +4886,10 @@ constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingInt
     {screenRecordingNotifyAfterExportCompletesItem},
     {screenRecordingDeleteFilesOnRecordingCloseItem},
     {screenRecordingShowStatusPromptsItem},
+    {screenRecordingPreviewEffectsWhileRecordingItem},
+    {screenRecordingAutoZoomItem},
+    {screenRecordingAutoZoomIntensityItem},
+    {screenRecordingAutoZoomSensitivityItem},
 };
 
 constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
@@ -5323,9 +5366,6 @@ constexpr CatalogItemFactory catalogPageFilesHistorySectionPinnedHistoryItems[] 
 };
 
 constexpr CatalogItemFactory catalogPageFilesHistorySectionStorageStatusItems[] = {
-#if !SNOW_SHOT_EDITION_MINI
-    {cloudSettingsSyncItem},
-#endif
     {exportConfigurationItem}, {importConfigurationItem}, {storageStatusItem},
     {exportLogsItem},          {clearRecordingTempItem},
 };
@@ -5610,17 +5650,6 @@ constexpr CatalogPageRecord catalogPages[] = {
         .aliases = catalogPageGeneralAliases,
     },
     {
-        .id = u"account",
-        .route = u"/settings/account",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Account")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Membership, credits and transactions")),
-        .sections = {},
-        .kind = SettingsPageKind::Account,
-        .links = {},
-        .aliases = {},
-    },
-    {
         .id = u"general-appearance",
         .route = u"/settings/general-appearance",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Appearance")),
@@ -5893,8 +5922,6 @@ QVector<SettingsNavigationNode> builtInNavigation() {
     settingsGroup.pages = {
         {QStringLiteral("nav.general"), QStringLiteral("general"),
          []() { return outlined_icons::Setting(); }},
-        {QStringLiteral("nav.account"), QStringLiteral("account"),
-         []() { return outlined_icons::User(); }},
         {QStringLiteral("nav.general-appearance"), QStringLiteral("general-appearance"),
          []() { return outlined_icons::Control(); }},
         {QStringLiteral("nav.screenshots"), QStringLiteral("screenshots"),
@@ -6723,6 +6750,12 @@ QStringList SettingsCatalog::validationErrors() const {
                     case SettingsSelectBinding::ScreenRecordingEncodingPreset:
                         expectedKey = QStringLiteral("screen_recording/encoding_preset");
                         break;
+                    case SettingsSelectBinding::ScreenRecordingAutoZoomIntensity:
+                        expectedKey = QStringLiteral("screen_recording/auto_zoom_intensity");
+                        break;
+                    case SettingsSelectBinding::ScreenRecordingAutoZoomSensitivity:
+                        expectedKey = QStringLiteral("screen_recording/auto_zoom_sensitivity");
+                        break;
                     case SettingsSelectBinding::ScreenshotPdfPageSize:
                         expectedKey = QStringLiteral("screenshot/pdf_page_size");
                         break;
@@ -6970,6 +7003,13 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSwitchBinding::ScreenRecordingShowStatusPrompts:
                         expectedKey = QStringLiteral("screen_recording/show_status_prompts");
+                        break;
+                    case SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording:
+                        expectedKey = QStringLiteral(
+                            "screen_recording/preview_effects_while_recording");
+                        break;
+                    case SettingsSwitchBinding::ScreenRecordingAutoZoom:
+                        expectedKey = QStringLiteral("screen_recording/auto_zoom");
                         break;
                     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
                         expectedKey =

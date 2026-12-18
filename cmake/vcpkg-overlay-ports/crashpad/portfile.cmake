@@ -2,10 +2,11 @@
 # without escaping SDK include paths. Keep its source/patch set and escape only
 # the variables entering those literals (the workspace chainload adds SDK paths).
 set(_snow_upstream "${VCPKG_ROOT_DIR}/ports/crashpad")
-# Snow's Windows executables and OCR runtime use the static CRT.
-if(VCPKG_TARGET_IS_WINDOWS)
-    set(VCPKG_CRT_LINKAGE static)
-endif()
+# Crashpad is linked into Snow's Windows executables, so its CRT has to match
+# theirs. The audited release line pins the static triplet and therefore gets
+# the static runtime, while a build against the shared Qt kit is compiled with
+# /MD and cannot consume /MT crashpad archives (LNK2038 for every crashpad
+# object). The triplet already pins the linkage, so nothing is forced here.
 file(READ "${_snow_upstream}/portfile.cmake" _snow_port)
 string(REPLACE "z;zlib;zlibd" "z;zlib;zlibd;zlibstatic;zlibstaticd" _snow_port "${_snow_port}")
 foreach(_snow_patch fix-linux.patch fix-lib-name-conflict.patch crashpad-memset-errors-5758170.diff
@@ -31,12 +32,23 @@ string(REPLACE "        \"${_snow_upstream}/fix-linux.patch\""
     "        \"${CMAKE_CURRENT_LIST_DIR}/windows-initial-client-exit.patch\"\n        \"${_snow_upstream}/fix-linux.patch\"" _snow_port "${_snow_port}")
 
 set(_snow_escape [=[
+    # GN hands cl.exe no runtime switch of its own, so the CRT has to be decided
+    # here rather than always rewritten to /MT: the release line links the static
+    # Qt kit (static triplet, static CRT), while a build against the shared Qt
+    # kit is /MD and dies with LNK2038 when it links /MT crashpad archives.
+    if(VCPKG_TARGET_IS_WINDOWS AND VCPKG_CRT_LINKAGE STREQUAL "dynamic")
+        set(_snow_static_crt FALSE)
+    else()
+        set(_snow_static_crt TRUE)
+    endif()
     foreach(_snow_flags VCPKG_COMBINED_C_FLAGS_DEBUG VCPKG_COMBINED_CXX_FLAGS_DEBUG
             VCPKG_COMBINED_C_FLAGS_RELEASE VCPKG_COMBINED_CXX_FLAGS_RELEASE
             VCPKG_COMBINED_SHARED_LINKER_FLAGS_DEBUG VCPKG_COMBINED_SHARED_LINKER_FLAGS_RELEASE
             VCPKG_COMBINED_STATIC_LINKER_FLAGS_DEBUG VCPKG_COMBINED_STATIC_LINKER_FLAGS_RELEASE)
-        string(REPLACE "-MD" "-MT" ${_snow_flags} "${${_snow_flags}}")
-        string(REPLACE "/MD" "/MT" ${_snow_flags} "${${_snow_flags}}")
+        if(_snow_static_crt)
+            string(REPLACE "-MD" "-MT" ${_snow_flags} "${${_snow_flags}}")
+            string(REPLACE "/MD" "/MT" ${_snow_flags} "${${_snow_flags}}")
+        endif()
         string(REGEX REPLACE "[-/]GL([ ;]|$)" "/GL-\\1" ${_snow_flags} "${${_snow_flags}}")
         string(REPLACE "\\" "\\\\" ${_snow_flags} "${${_snow_flags}}")
         string(REPLACE "\"" "\\\"" ${_snow_flags} "${${_snow_flags}}")

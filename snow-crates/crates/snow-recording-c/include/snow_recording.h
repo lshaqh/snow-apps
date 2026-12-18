@@ -218,7 +218,7 @@ typedef struct SnowCaptureExclusions {
 } SnowCaptureExclusions;
 #endif
 
-#define SNOW_CAPTURE_DIRECT_RECORDING_CONFIG_VERSION 21u
+#define SNOW_CAPTURE_DIRECT_RECORDING_CONFIG_VERSION 23u
 
 /* Strings are bounded UTF-8 key names, copied during session creation. */
 typedef struct SnowCaptureKeyboardLabel {
@@ -321,6 +321,13 @@ typedef struct SnowCaptureDirectRecordingConfig {
     /* Version 21: requested mouse effects samples per second, capped at 120.
        0 or older versions use 60. Video frame rates may raise the effective rate. */
     uint32_t mouse_effects_fps;
+    /* Version 22: automatic camera zoom applied when the recording is exported.
+       0 disables, 1 enables. Older versions keep zoom off. */
+    uint32_t auto_zoom;
+    /* Version 23: auto zoom presets, 0..2 (far/standard/near and low/standard/high).
+       Older versions keep the standard preset. */
+    uint32_t auto_zoom_intensity;
+    uint32_t auto_zoom_sensitivity;
 } SnowCaptureDirectRecordingConfig;
 
 #define SNOW_RECORDING_DEFERRED_OPTIONS_VERSION 3u
@@ -477,6 +484,11 @@ typedef struct SnowRecordingAudioLevels {
 } SnowRecordingAudioLevels;
 uint8_t snow_recording_session_set_audio_gain(SnowRecordingSession* session, uint32_t source,
                                               int32_t gain_db);
+/* Source 0 is system audio, 1 is the microphone. Applies immediately. */
+uint8_t snow_recording_session_set_audio_denoise(SnowRecordingSession* session, uint32_t source,
+                                                 uint8_t enabled);
+/* Mouse-following spotlight: radius is clamped to 48..720, strength to 0..200. */
+uint8_t snow_recording_set_spotlight(uint8_t enabled, uint32_t radius, uint8_t strength);
 /* Bit 0 enables the system meter; bit 1 enables the microphone meter. */
 uint8_t snow_recording_session_set_audio_metering(SnowRecordingSession* session,
                                                   uint32_t source_mask);

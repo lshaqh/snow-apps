@@ -299,6 +299,17 @@
             "minimum": -24,
             "maximum": 24
           },
+          "microphone_denoise": {
+            "type": "boolean"
+          },
+          "spotlight_enabled": {
+            "type": "boolean"
+          },
+          "spotlight_radius": {
+            "type": "integer",
+            "minimum": 48,
+            "maximum": 720
+          },
           "audio_quality": {
             "type": "string",
             "enum": ["medium", "high", "highest"]

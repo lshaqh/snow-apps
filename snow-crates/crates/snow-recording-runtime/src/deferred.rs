@@ -1496,7 +1496,8 @@ impl InputRecorder {
         let (click_tx, clicks) = crossbeam_channel::bounded(128);
         let mouse = (config.mouse_click_rgba[3] != 0
             || config.record_mouse_clicks
-            || config.record_mouse_scrolling)
+            || config.record_mouse_scrolling
+            || config.auto_zoom)
             .then(|| {
                 if config.follow_mouse {
                     MouseHookObserver::start_desktop(click_tx)
@@ -1514,7 +1515,7 @@ impl InputRecorder {
             })
             .transpose()
             .map_err(ScreenRecorderError::Encode)?;
-        let keyboard = (config.show_keyboard && config.keyboard.is_some())
+        let keyboard = ((config.show_keyboard || config.auto_zoom) && config.keyboard.is_some())
             .then(KeyboardInput::start)
             .transpose()
             .map_err(ScreenRecorderError::Encode)?;

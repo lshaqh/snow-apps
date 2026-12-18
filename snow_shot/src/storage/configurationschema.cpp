@@ -1221,6 +1221,12 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      &kSchemaRange5},
     {u"screen_recording/system_audio_gain_db", integerDefault(0), ConfigurationValueKind::Integer,
      &kSchemaRange5},
+    {u"screen_recording/microphone_denoise", booleanDefault(false),
+     ConfigurationValueKind::Boolean},
+    {u"screen_recording/spotlight_enabled", booleanDefault(false),
+     ConfigurationValueKind::Boolean},
+    {u"screen_recording/spotlight_radius", integerDefault(180),
+     ConfigurationValueKind::Integer},
     {u"screen_recording/separate_audio_tracks", booleanDefault(false),
      ConfigurationValueKind::Boolean},
     {u"screen_recording/clarity", stringDefault(u"1080p"), ConfigurationValueKind::String, nullptr,
@@ -1319,6 +1325,21 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::Boolean},
     {u"screen_recording/auto_exit_after_recording_ends", booleanDefault(false),
      ConfigurationValueKind::Boolean},
+    // Interactive Stop opens the clip preview instead of publishing the take
+    // straight into the recording directory.
+    {u"screen_recording/preview_after_recording_ends", booleanDefault(true),
+     ConfigurationValueKind::Boolean},
+    // Keep the composited effect overlay (trail, clicks, keystrokes) on the
+    // recording region while a take is running.
+    {u"screen_recording/preview_effects_while_recording", booleanDefault(true),
+     ConfigurationValueKind::Boolean},
+    // Auto camera zoom: camera-style zoom/pan toward clicks, typing and scrolling on export.
+    {u"screen_recording/auto_zoom", booleanDefault(false), ConfigurationValueKind::Boolean},
+    {u"screen_recording/auto_zoom_intensity", stringDefault(u"1"), ConfigurationValueKind::String},
+    {u"screen_recording/auto_zoom_sensitivity", stringDefault(u"1"), ConfigurationValueKind::String},
+    // Folder the trim preview saved to last, so the next save dialog opens there.
+    {u"screen_recording/last_export_directory", stringDefault(u""),
+     ConfigurationValueKind::String},
     {u"screen_recording/notify_after_export_completes", booleanDefault(false),
      ConfigurationValueKind::Boolean},
     {u"screen_recording/delete_files_on_recording_close", booleanDefault(false),

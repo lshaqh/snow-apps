@@ -23,10 +23,8 @@
 #include "snow_shot/platform/windows/administratorlaunch.h"
 #if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
 #include "snow_shot/translation/translationservice.h"
-#include "snow_shot/app/accountsessionservice.h"
 #endif
 #if !SNOW_SHOT_EDITION_MINI
-#include "snow_shot/app/cloudsettingssyncservice.h"
 #endif
 #include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/styles/thememanager.h"
@@ -387,11 +385,6 @@ class ApplicationController::Impl {
                 applicationStorage.configuration()
                     .value(QStringLiteral("api_configuration/server_url"))
                     .toString()));
-        auto* accountSession = AccountSessionService::forClient(translationClient.get());
-        QObject::connect(accountSession, &AccountSessionService::registrationActivated, &q, [this] {
-            static_cast<void>(actionGate.dispatch(
-                [this] { ensureMainWindow().showSettingsLocation(QStringLiteral("account")); }));
-        });
         translationService = &translation::TranslationService::forClient(
             *translationClient, applicationStorage.configuration(),
             presentation::LanguageManager::instance().currentLocale());
@@ -406,9 +399,8 @@ class ApplicationController::Impl {
         // second child process for each controller.
         ScreenshotOcrRecognitionService::Options ocrOptions;
 #if !SNOW_SHOT_EDITION_MINI
-        deferSynchronizedOcrModel = CloudSettingsSyncService::shouldDeferOcrModelDownload(
-            applicationStorage.configuration());
-        ocrOptions.tryCachedFallbackAtStartup = deferSynchronizedOcrModel;
+        deferSynchronizedOcrModel = false;
+        ocrOptions.tryCachedFallbackAtStartup = false;
 #endif
         ocrOptions.offlineRoot =
             QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("assets/ocr"));
@@ -689,17 +681,6 @@ class ApplicationController::Impl {
                     applyOcrConfiguration();
                 }
             });
-#if !SNOW_SHOT_EDITION_MINI
-        CloudSettingsSyncService::Options syncOptions;
-#ifdef Q_OS_WIN
-        syncOptions.commitMenuSettings = [](const auto& values, const auto& commit) {
-            const platform::windows::ShellContextMenuRegistration registration;
-            return registration.change(registration.preferences(values), commit).success;
-        };
-#endif
-        cloudSettingsSync = std::make_unique<CloudSettingsSyncService>(
-            *accountSession, configuration, std::move(syncOptions), &q);
-#endif
         mcpLifecycle = std::make_unique<mcp::McpRuntimeLifecycle>(mcp::McpRuntimeLifecycle::Hooks{
             [this] { return startMcp(); }, [this](auto done) { mcpGraph.drain(std::move(done)); },
             [this] { mcpGraph.stop(); }});
@@ -1873,23 +1854,6 @@ class ApplicationController::Impl {
         if (runtimeSession == nullptr) {
             runtimeSession = std::make_unique<presentation::settings::SettingsRuntimeSession>(
                 *settingsRegistry, *settingsBackend);
-#if !SNOW_SHOT_EDITION_MINI
-            using Session = presentation::settings::SettingsRuntimeSession;
-            auto publishSyncState = [this] {
-                runtimeSession->setCloudSettingsSyncState(
-                    {cloudSettingsSync->signedIn(), cloudSettingsSync->enabled(),
-                     cloudSettingsSync->lastSuccessfulSync()});
-            };
-            QObject::connect(cloudSettingsSync.get(), &CloudSettingsSyncService::changed,
-                             runtimeSession.get(), publishSyncState);
-            QObject::connect(runtimeSession.get(), &Session::cloudSettingsSyncEnabledRequested,
-                             cloudSettingsSync.get(), &CloudSettingsSyncService::setEnabled);
-            QObject::connect(runtimeSession.get(), &Session::cloudSettingsSyncRequested,
-                             cloudSettingsSync.get(), &CloudSettingsSyncService::syncNow);
-            QObject::connect(runtimeSession.get(), &Session::cloudSettingsSyncCheckRequested,
-                             cloudSettingsSync.get(), &CloudSettingsSyncService::settingsOpened);
-            publishSyncState();
-#endif
         }
     }
 
@@ -2454,9 +2418,6 @@ class ApplicationController::Impl {
 #endif
 #if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
     translation::TranslationService* translationService = nullptr;
-#endif
-#if !SNOW_SHOT_EDITION_MINI
-    std::unique_ptr<CloudSettingsSyncService> cloudSettingsSync;
 #endif
     std::unique_ptr<ScreenshotOcrRecognitionService> ocrRecognition;
     bool deferSynchronizedOcrModel = false;

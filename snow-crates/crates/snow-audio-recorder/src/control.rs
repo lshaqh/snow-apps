@@ -5,6 +5,7 @@ use std::sync::{
 };
 use std::time::Instant;
 
+use crate::denoise::NoiseSuppressor;
 use crate::{AudioError, AudioPacket, AudioResult, AudioSourceKind};
 
 pub const MIN_GAIN_DB: i32 = -24;
@@ -72,6 +73,8 @@ struct SourceControl {
 struct Controls {
     sources: [SourceControl; 2],
     metering: AtomicU8,
+    /// Bit per source: enabled noise suppression.
+    denoise: AtomicU8,
     origin: Instant,
 }
 
@@ -108,6 +111,7 @@ impl AudioControlHandle {
                     meter: AtomicU64::new(0),
                 }),
                 metering: AtomicU8::new(0),
+                denoise: AtomicU8::new(0),
                 origin: Instant::now(),
             }),
             status_observer: None,
@@ -147,6 +151,21 @@ impl AudioControlHandle {
         self.shared.sources[source_index(source)]
             .gain_db
             .load(Ordering::Acquire)
+    }
+
+    /// Enables or disables steady-noise suppression for one source.
+    /// The setting is safe to toggle while a stream is running.
+    pub fn set_denoise_enabled(&self, source: AudioSourceKind, enabled: bool) {
+        let bit = 1 << source_index(source);
+        if enabled {
+            self.shared.denoise.fetch_or(bit, Ordering::Release);
+        } else {
+            self.shared.denoise.fetch_and(!bit, Ordering::Release);
+        }
+    }
+
+    pub fn denoise_enabled(&self, source: AudioSourceKind) -> bool {
+        self.shared.denoise.load(Ordering::Acquire) & (1 << source_index(source)) != 0
     }
 
     pub fn set_metering(&self, source: AudioSourceKind, enabled: bool) {
@@ -339,6 +358,7 @@ pub(crate) struct GainProcessor {
     target: f32,
     step: f32,
     remaining: u32,
+    denoise: NoiseSuppressor,
 }
 
 pub(crate) struct Measurement {
@@ -356,6 +376,7 @@ impl GainProcessor {
             target: gain,
             step: 0.0,
             remaining: 0,
+            denoise: NoiseSuppressor::new(),
         }
     }
 
@@ -371,6 +392,11 @@ impl GainProcessor {
         {
             return None;
         }
+        let denoised = control.denoise_enabled(packet.source);
+        if denoised {
+            self.denoise
+                .process_packet(&mut packet.data, packet.format.sample_rate, channels);
+        }
         let target_db = control.gain_db(packet.source);
         if self.gain_db != target_db {
             self.gain_db = target_db;
@@ -379,7 +405,7 @@ impl GainProcessor {
             self.step = (self.target - self.current) / self.remaining as f32;
         }
         let meter = control.metering_enabled(packet.source);
-        if self.remaining == 0 && self.current == 1.0 {
+        if self.remaining == 0 && self.current == 1.0 && !denoised {
             return meter.then(|| Measurement {
                 peak: packet
                     .data

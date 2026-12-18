@@ -16,6 +16,14 @@
             <translation>Усиление микрофона</translation>
         </message>
         <message>
+            <source>Reduce steady microphone noise</source>
+            <translation>Подавлять постоянный шум микрофона</translation>
+        </message>
+        <message>
+            <source>Suppress constant background noise while keeping speech audible</source>
+            <translation>Подавляет постоянный фоновый шум, сохраняя речь разборчивой</translation>
+        </message>
+        <message>
             <source>System audio gain</source>
             <translation>Усиление системного звука</translation>
         </message>
@@ -222,8 +230,24 @@
             <translation>Громкость звука</translation>
         </message>
         <message>
+            <source>Close preview</source>
+            <translation>Закрыть предпросмотр</translation>
+        </message>
+        <message>
             <source>Export format</source>
             <translation>Формат экспорта</translation>
+        </message>
+        <message>
+            <source>Loop playback</source>
+            <translation>Повтор воспроизведения</translation>
+        </message>
+        <message>
+            <source>Loop playback: off</source>
+            <translation>Повтор: выкл.</translation>
+        </message>
+        <message>
+            <source>Loop playback: on</source>
+            <translation>Повтор: вкл.</translation>
         </message>
         <message>
             <source>Pause</source>
