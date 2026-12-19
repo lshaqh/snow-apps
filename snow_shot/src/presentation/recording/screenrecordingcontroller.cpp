@@ -3739,11 +3739,11 @@ bool ScreenRecordingController::startAutomation(const QRect& region, const QJson
         options.value(QStringLiteral("system_audio_gain_db")).toInt(settings.systemAudioGainDb());
     s.microphoneGainDb =
         options.value(QStringLiteral("microphone_gain_db")).toInt(settings.microphoneGainDb());
-    microphoneDenoise =
+    s.microphoneDenoise =
         options.value(QStringLiteral("microphone_denoise")).toBool(settings.microphoneDenoise());
-    spotlightEnabled =
+    s.spotlightEnabled =
         options.value(QStringLiteral("spotlight_enabled")).toBool(settings.spotlightEnabled());
-    spotlightRadius =
+    s.spotlightRadius =
         options.value(QStringLiteral("spotlight_radius")).toInt(settings.spotlightRadius());
     s.startDelaySeconds =
         options.value(QStringLiteral("start_delay_seconds")).toInt(settings.startDelaySeconds());
