@@ -58,6 +58,8 @@ namespace {
 constexpr QColor kIdleColor(0x40, 0x96, 0xff);
 constexpr QColor kRecordingColor(0xf5, 0x22, 0x2d);
 constexpr QColor kPausedColor(0xfa, 0xad, 0x14);
+// Distinct from idle/recording/paused so the zoom state is obvious while recording.
+constexpr QColor kManualCameraColor(0x9b, 0x5c, 0xff);
 using snow_shot::presentation::recording::kRecordingResizeHitWidth;
 constexpr int kMoveButtonGap = 8;
 } // namespace
@@ -445,6 +447,14 @@ void ScreenRecordingAreaWindow::setRecordingState(ScreenshotToolPalette::Recordi
     m_state = state;
     cancelRegionInteraction();
     applyInputMode();
+}
+
+void ScreenRecordingAreaWindow::setManualCameraActive(bool active) {
+    if (m_manualCameraActive == active) {
+        return;
+    }
+    m_manualCameraActive = active;
+    update();
 }
 
 void ScreenRecordingAreaWindow::setInputMode(InputMode mode) {
@@ -1254,6 +1264,11 @@ void ScreenRecordingAreaWindow::paintEvent(QPaintEvent* event) {
         color = kRecordingColor;
     } else if (m_state == ScreenshotToolPalette::RecordingState::Paused) {
         color = kPausedColor;
+    }
+    if (m_manualCameraActive &&
+        m_state == ScreenshotToolPalette::RecordingState::Recording &&
+        !countdownActive()) {
+        color = kManualCameraColor;
     }
 
     QPainter painter(this);

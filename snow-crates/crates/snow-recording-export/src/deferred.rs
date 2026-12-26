@@ -641,21 +641,15 @@ pub(crate) fn render_planned_video(
         .ok_or_else(|| decode("recording input timeline is missing"))?;
     // Camera-style auto zoom: plan shots from the recorded telemetry once and
     // re-frame each composed frame through the sampled viewport while encoding.
-    let zoom_plan = if metadata.render.auto_zoom.enabled
-        && !config.format.is_animated_image()
-        && !output_hdr
-    {
+    let zoom_plan = if !config.format.is_animated_image() && !output_hdr {
         let mut reader = InputStoreReader::from_bundle(path)?
             .ok_or_else(|| decode("recording input timeline is missing"))?;
         let mut input_events = Vec::new();
         while let Some(event) = reader.next_event()? {
             input_events.push(event);
         }
-        let telemetry = build_auto_zoom_telemetry(
-            &input_events,
-            canvas,
-            metadata.timeline.duration_ms() as f64 / 1000.0,
-        );
+        let duration = metadata.timeline.duration_ms() as f64 / 1000.0;
+        let telemetry = build_auto_zoom_telemetry(&input_events, canvas, duration);
         let intensity = match metadata.render.auto_zoom.intensity {
             0 => crate::auto_zoom::ZoomIntensity::Light,
             2 => crate::auto_zoom::ZoomIntensity::Strong,
@@ -666,8 +660,15 @@ pub(crate) fn render_planned_video(
             2 => crate::auto_zoom::ZoomSensitivity::High,
             _ => crate::auto_zoom::ZoomSensitivity::Standard,
         };
-        let plan = crate::auto_zoom::plan_auto_zoom(&telemetry, intensity, sensitivity, config.fps);
-        (!plan.is_identity()).then_some(plan)
+        crate::auto_zoom::plan_camera_zoom_with_manual(
+            &telemetry,
+            &input_events,
+            metadata.render.auto_zoom.enabled,
+            intensity,
+            sensitivity,
+            duration,
+            config.fps,
+        )
     } else {
         None
     };

@@ -344,6 +344,9 @@ impl RecordedEffects {
                     || effects.record_mouse_clicks
                     || effects.record_mouse_scrolling
             }
+            // Manual camera keyframes drive export-time framing only; they never
+            // affect recorded mouse/keyboard overlay pixels.
+            RecordedInput::CameraKeyframe(_) => false,
         };
         self.last_admission = Some((event.timestamp_ms, event.sequence));
         if changes_pixels {

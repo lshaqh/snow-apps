@@ -1751,7 +1751,7 @@ void builtInCatalogIsCompleteAndValid() {
                                                        QStringLiteral("pin-to-screen-shortcuts"));
     const auto* recordingShortcuts = catalog.section(QStringLiteral("shortcuts-mouse"),
                                                      QStringLiteral("screen-recording-shortcuts"));
-    require(recordingShortcuts != nullptr && recordingShortcuts->items.size() == 6 &&
+    require(recordingShortcuts != nullptr && recordingShortcuts->items.size() == 7 &&
                 recordingShortcuts->reset ==
                     settings::SettingsSectionReset::ScreenRecordingShortcuts,
             "recording shortcuts must expose a resettable settings section");
@@ -1760,7 +1760,8 @@ void builtInCatalogIsCompleteAndValid() {
                                           QStringLiteral("copy_to_clipboard"),
                                           QStringLiteral("end_recording"),
                                           QStringLiteral("previous_recording_area"),
-                                          QStringLiteral("next_recording_area")};
+                                          QStringLiteral("next_recording_area"),
+                                          QStringLiteral("toggle_manual_camera_zoom")};
     for (qsizetype index = 0; index < recordingActions.size(); ++index) {
         const auto& item = recordingShortcuts->items.at(index);
         require(item.id ==

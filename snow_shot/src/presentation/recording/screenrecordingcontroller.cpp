@@ -650,6 +650,9 @@ struct ScreenRecordingController::Impl {
         uiSession->shortcuts->setAreaHistoryActions(
             [this] { return canNavigateAreaHistory(); },
             [this](bool previous) { navigateAreaHistory(previous); });
+        uiSession->shortcuts->setManualCameraZoomActions(
+            [this] { return canToggleManualCameraZoom(); },
+            [this] { toggleManualCameraZoom(); });
         SNOW_SHOT_RECORDING_PERF_MILESTONE("open.shortcuts_created");
 
         sessionStatus = ScreenshotToolPalette::RecordingSessionStatus::idle();
@@ -1640,6 +1643,9 @@ struct ScreenRecordingController::Impl {
             // Auto camera zoom re-frames the clip while it is exported, which
             // requires the deferred pipeline even when post processing is off.
             const bool autoZoom = settings.autoZoom();
+            // Manual camera zoom records framing keyframes into the deferred input
+            // stream, so it needs the same export pipeline as auto camera zoom.
+            const bool manualCameraZoom = settings.manualCameraZoom();
             // Presets are stored as "0"/"1"/"2"; anything else falls back to
             // the standard preset so a hand-edited config cannot kill zooming.
             const auto zoomPreset = [](const QString& raw) -> uint32_t {
@@ -1649,7 +1655,8 @@ struct ScreenRecordingController::Impl {
             };
             const uint32_t autoZoomIntensity = zoomPreset(settings.autoZoomIntensity());
             const uint32_t autoZoomSensitivity = zoomPreset(settings.autoZoomSensitivity());
-            sessionDeferred = (postProcessingEnabled || autoZoom) && sources.capturesScreen();
+            sessionDeferred =
+                (postProcessingEnabled || autoZoom || manualCameraZoom) && sources.capturesScreen();
             const uint32_t overlay =
                 !postProcessingEnabled ? SNOW_RECORDING_PLAYBACK_OVERLAY_NONE
                 : postProcessingEffect == QStringLiteral("playback_time")
@@ -1686,6 +1693,7 @@ struct ScreenRecordingController::Impl {
                             .toBool(settings.separateAudioTracks())
                     ? SNOW_CAPTURE_RECORDING_AUDIO_SEPARATE
                     : SNOW_CAPTURE_RECORDING_AUDIO_MIXED;
+            sessionManualCameraZoom = false;
             if (const auto& video = sessionOutputSettings.profile.video) {
                 keyboardFont.emplace();
                 const RecordingKeyboardTheme keyboardTheme(keyboardBackgroundColor,
@@ -1701,6 +1709,8 @@ struct ScreenRecordingController::Impl {
                 config.auto_zoom = autoZoom ? 1u : 0u;
                 config.auto_zoom_intensity = autoZoomIntensity;
                 config.auto_zoom_sensitivity = autoZoomSensitivity;
+                config.manual_camera_zoom = manualCameraZoom ? 1u : 0u;
+                sessionManualCameraZoom = manualCameraZoom && sources.capturesScreen();
                 config.maximum_width = static_cast<uint32_t>(video->maximumSize.width());
                 config.maximum_height = static_cast<uint32_t>(video->maximumSize.height());
                 config.codec = video->codec;
@@ -2656,6 +2666,32 @@ struct ScreenRecordingController::Impl {
         }
     }
 
+    bool canToggleManualCameraZoom() const {
+        return sessionManualCameraZoom && recordingSession != nullptr &&
+               sessionStatus.state() == ScreenshotToolPalette::RecordingState::Recording &&
+               snow_shot::storage::RecordingSettings().manualCameraZoom();
+    }
+
+    void toggleManualCameraZoom() {
+        if (!canToggleManualCameraZoom())
+            return;
+        m_manualCameraActive = !m_manualCameraActive;
+        static_cast<void>(snow_recording_set_manual_camera(m_manualCameraActive ? 1u : 0u));
+        if (areaWindow != nullptr)
+            areaWindow->setManualCameraActive(m_manualCameraActive);
+    }
+
+    void syncManualCameraPresentation() {
+        const bool active = m_manualCameraActive &&
+                            sessionStatus.state() == ScreenshotToolPalette::RecordingState::Recording;
+        if (m_manualCameraActive && !active) {
+            m_manualCameraActive = false;
+            static_cast<void>(snow_recording_set_manual_camera(0u));
+        }
+        if (areaWindow != nullptr)
+            areaWindow->setManualCameraActive(active);
+    }
+
     void refreshAudioGains() {
         if (!audioSettingsRefreshPending || sessionStatus.busy() || automationOwned ||
             automationNextStart)
@@ -3117,6 +3153,7 @@ struct ScreenRecordingController::Impl {
             areaWindow->setRecordingState(sessionStatus.state());
             areaWindow->setDrawingBlocked(sessionStatus.busy());
         }
+        syncManualCameraPresentation();
         ScreenshotToolPalette* palette =
             toolbarWindow != nullptr ? toolbarWindow->palette() : nullptr;
         if (palette != nullptr) {
@@ -3274,6 +3311,8 @@ struct ScreenRecordingController::Impl {
     bool trimFromStop = false;
     QString retainedSourcePath;
     bool sessionDeferred = false;
+    bool sessionManualCameraZoom = false;
+    bool m_manualCameraActive = false;
     bool microphoneDenoise = false;
     bool spotlightEnabled = false;
     int spotlightRadius = 180;

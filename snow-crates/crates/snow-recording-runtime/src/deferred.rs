@@ -31,10 +31,10 @@ use snow_recording_export::{StreamingEncoderConfig, write_deferred_output_profil
 use snow_recording_model::CursorShapeCompositionMode;
 use snow_recording_model::input::{DesktopPointerSample, PointerViewport};
 use snow_recording_model::{
-    BundleAssetKind, CursorFrameRecord, CursorShapeRecord, FinalizedTimeline, InputMouseButton,
-    InputStoreWriter, KeyEventRecord, PlaybackOverlay, RecordedInput, RecordedInputEvent,
-    RecordedMouseClick, RecordingBundleAsset, RenderConfig, RenderMetadata, SessionManifest,
-    VideoCodec, VideoEncodeConfig, VideoEncodingSpeed, write_render_metadata,
+    BundleAssetKind, CameraKeyframeRecord, CursorFrameRecord, CursorShapeRecord, FinalizedTimeline,
+    InputMouseButton, InputStoreWriter, KeyEventRecord, PlaybackOverlay, RecordedInput,
+    RecordedInputEvent, RecordedMouseClick, RecordingBundleAsset, RenderConfig, RenderMetadata,
+    SessionManifest, VideoCodec, VideoEncodeConfig, VideoEncodingSpeed, write_render_metadata,
 };
 
 pub use snow_recording_export::{DeferredRenderProgress, DeferredRenderState, DeferredRenderTask};
@@ -1465,6 +1465,13 @@ fn project_canvas_point(
         y.saturating_add(destination.y as i32),
     )
 }
+/// Manual camera framing driven by the configurable toggle shortcut.
+const MANUAL_CAMERA_DEFAULT_SCALE: f64 = 1.8;
+const MANUAL_CAMERA_MIN_SCALE: f64 = 1.0;
+const MANUAL_CAMERA_MAX_SCALE: f64 = 3.0;
+const MANUAL_CAMERA_WHEEL_STEP: f64 = 0.2;
+const MANUAL_CAMERA_SAMPLE_INTERVAL_MS: u64 = 80;
+
 pub(crate) struct InputRecorder {
     follow_mouse: bool,
     fixed_pointer_trail: Option<FixedPointerTrail>,
@@ -1490,6 +1497,12 @@ pub(crate) struct InputRecorder {
     #[cfg(not(target_os = "macos"))]
     raw_shapes: VecDeque<snow_cursor::CursorShape>,
     admission_ms: Option<u64>,
+    manual_camera_enabled: bool,
+    manual_camera_active: bool,
+    manual_camera_scale: f64,
+    manual_camera_center: (f64, f64),
+    manual_camera_last_sample_ms: u64,
+    manual_camera_revision: u64,
 }
 impl InputRecorder {
     pub fn new(config: &DirectRecordingConfig, path: &Path, logical: (u32, u32)) -> Result<Self> {
@@ -1497,7 +1510,8 @@ impl InputRecorder {
         let mouse = (config.mouse_click_rgba[3] != 0
             || config.record_mouse_clicks
             || config.record_mouse_scrolling
-            || config.auto_zoom)
+            || config.auto_zoom
+            || config.manual_camera_zoom)
             .then(|| {
                 if config.follow_mouse {
                     MouseHookObserver::start_desktop(click_tx)
@@ -1515,7 +1529,10 @@ impl InputRecorder {
             })
             .transpose()
             .map_err(ScreenRecorderError::Encode)?;
-        let keyboard = ((config.show_keyboard || config.auto_zoom) && config.keyboard.is_some())
+        let keyboard = ((config.show_keyboard
+            || config.auto_zoom
+            || config.manual_camera_zoom)
+            && config.keyboard.is_some())
             .then(KeyboardInput::start)
             .transpose()
             .map_err(ScreenRecorderError::Encode)?;
@@ -1559,6 +1576,12 @@ impl InputRecorder {
             #[cfg(not(target_os = "macos"))]
             raw_shapes: VecDeque::new(),
             admission_ms: None,
+            manual_camera_enabled: config.manual_camera_zoom || config.auto_zoom,
+            manual_camera_active: false,
+            manual_camera_scale: MANUAL_CAMERA_DEFAULT_SCALE,
+            manual_camera_center: (0.5, 0.5),
+            manual_camera_last_sample_ms: 0,
+            manual_camera_revision: snow_recording_effects::manual_camera::reset(),
         };
         recorder.push_at(
             0,
@@ -1592,6 +1615,51 @@ impl InputRecorder {
         self.last_ms = timestamp_ms;
         Ok(())
     }
+
+    /// Normalize the latest desktop pointer into the recorded canvas (0..1),
+    /// using the same viewport mapping as export-time auto zoom telemetry.
+    fn normalized_pointer(&self) -> (f64, f64) {
+        let Some((dx, dy)) = self.last_pointer_sample.and_then(|sample| sample.position) else {
+            return self.manual_camera_center;
+        };
+        let view = self.geometry.pointer_view();
+        if view.desktop.width <= 0.0 || view.desktop.height <= 0.0 {
+            return self.manual_camera_center;
+        }
+        let width = f64::from(self.logical.0.max(1));
+        let height = f64::from(self.logical.1.max(1));
+        (
+            ((view.content.x + (dx - view.desktop.x) / view.desktop.width * view.content.width)
+                / width)
+                .clamp(0.0, 1.0),
+            ((view.content.y + (dy - view.desktop.y) / view.desktop.height * view.content.height)
+                / height)
+                .clamp(0.0, 1.0),
+        )
+    }
+
+    fn push_manual_camera(
+        &mut self,
+        clock: &RecordingClock,
+        at: Instant,
+        active: bool,
+    ) -> Result<()> {
+        let (cx, cy) = self.normalized_pointer();
+        if active {
+            self.manual_camera_center = (cx, cy);
+        }
+        let frame = CameraKeyframeRecord {
+            active,
+            scale: if active { self.manual_camera_scale as f32 } else { 1.0 },
+            center_x: (if active { cx } else { 0.5 }) as f32,
+            center_y: (if active { cy } else { 0.5 }) as f32,
+        };
+        self.manual_camera_last_sample_ms = self
+            .admission_ms
+            .unwrap_or_else(|| clock.active_elapsed_ms(at));
+        self.push(clock, at, RecordedInput::CameraKeyframe(frame))
+    }
+
     pub fn reset(&mut self, clock: &RecordingClock, at: Instant) -> Result<()> {
         self.write_pointer_samples(clock, clock.active_elapsed_duration(at), Some(at))?;
         if let Some(mouse) = &self.mouse_positions {
@@ -1604,6 +1672,11 @@ impl InputRecorder {
         }
         self.last_shape = None;
         self.reset_pointer_history();
+        if self.manual_camera_enabled && self.manual_camera_active {
+            self.manual_camera_active = false;
+            self.push_manual_camera(clock, at, false)?;
+        }
+        self.manual_camera_revision = snow_recording_effects::manual_camera::reset();
         self.push(clock, at, RecordedInput::Reset)
     }
     fn reset_pointer_history(&mut self) {
@@ -1656,8 +1729,18 @@ impl InputRecorder {
                     modifiers: Vec::new(),
                 }
             };
-            if event.button.scroll_direction().is_some() {
+            if let Some(direction) = event.button.scroll_direction() {
                 self.push(clock, now, RecordedInput::Scroll(key))?;
+                if self.manual_camera_enabled && self.manual_camera_active {
+                    use snow_recording_effects::keyboard_overlay::ScrollDirection;
+                    let step = match direction {
+                        ScrollDirection::Up => MANUAL_CAMERA_WHEEL_STEP,
+                        ScrollDirection::Down => -MANUAL_CAMERA_WHEEL_STEP,
+                    };
+                    self.manual_camera_scale = (self.manual_camera_scale + step)
+                        .clamp(MANUAL_CAMERA_MIN_SCALE, MANUAL_CAMERA_MAX_SCALE);
+                    self.push_manual_camera(clock, now, true)?;
+                }
                 continue;
             }
             let (x, y) = self.hook_point((event.x, event.y));
@@ -1683,6 +1766,14 @@ impl InputRecorder {
                 }),
             )?;
         }
+        if self.manual_camera_enabled
+            && let Some(active) = snow_recording_effects::manual_camera::pending_request(
+                &mut self.manual_camera_revision,
+            )
+        {
+            self.manual_camera_active = active;
+            self.push_manual_camera(clock, now, active)?;
+        }
         let events = self
             .keyboard
             .as_ref()
@@ -1700,6 +1791,20 @@ impl InputRecorder {
                 )
             {
                 self.push(clock, now, key)?;
+            }
+        }
+        if self.manual_camera_enabled && self.manual_camera_active {
+            let now_ms = self
+                .admission_ms
+                .unwrap_or_else(|| clock.active_elapsed_ms(now));
+            let (cx, cy) = self.normalized_pointer();
+            let moved = (cx - self.manual_camera_center.0).abs() > 0.01
+                || (cy - self.manual_camera_center.1).abs() > 0.01;
+            if moved
+                && now_ms.saturating_sub(self.manual_camera_last_sample_ms)
+                    >= MANUAL_CAMERA_SAMPLE_INTERVAL_MS
+            {
+                self.push_manual_camera(clock, now, true)?;
             }
         }
         Ok(())

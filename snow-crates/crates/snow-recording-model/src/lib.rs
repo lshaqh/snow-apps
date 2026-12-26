@@ -27,8 +27,8 @@ pub use bundle::{
 };
 pub use error::{RecordingModelError, Result};
 pub use input::{
-    InputMouseButton, InputStoreReader, InputStoreWriter, KeyEventRecord, PointerSample,
-    PointerTransform, RecordedInput, RecordedInputEvent, RecordedMouseClick,
+    CameraKeyframeRecord, InputMouseButton, InputStoreReader, InputStoreWriter, KeyEventRecord,
+    PointerSample, PointerTransform, RecordedInput, RecordedInputEvent, RecordedMouseClick,
 };
 pub use model::StoredFrame;
 pub use mouse::{

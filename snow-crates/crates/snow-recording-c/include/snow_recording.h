@@ -218,7 +218,7 @@ typedef struct SnowCaptureExclusions {
 } SnowCaptureExclusions;
 #endif
 
-#define SNOW_CAPTURE_DIRECT_RECORDING_CONFIG_VERSION 23u
+#define SNOW_CAPTURE_DIRECT_RECORDING_CONFIG_VERSION 24u
 
 /* Strings are bounded UTF-8 key names, copied during session creation. */
 typedef struct SnowCaptureKeyboardLabel {
@@ -328,6 +328,9 @@ typedef struct SnowCaptureDirectRecordingConfig {
        Older versions keep the standard preset. */
     uint32_t auto_zoom_intensity;
     uint32_t auto_zoom_sensitivity;
+    /* Version 24: manual camera zoom toggled by the configurable shortcut.
+       0 disables, 1 enables. Older versions keep manual zoom off. */
+    uint32_t manual_camera_zoom;
 } SnowCaptureDirectRecordingConfig;
 
 #define SNOW_RECORDING_DEFERRED_OPTIONS_VERSION 3u
@@ -489,6 +492,9 @@ uint8_t snow_recording_session_set_audio_denoise(SnowRecordingSession* session, 
                                                  uint8_t enabled);
 /* Mouse-following spotlight: radius is clamped to 48..720, strength to 0..200. */
 uint8_t snow_recording_set_spotlight(uint8_t enabled, uint32_t radius, uint8_t strength);
+/* Toggle manual camera framing during recording: 1 zooms in and follows the
+   pointer, 0 restores the automatic camera plan. */
+uint8_t snow_recording_set_manual_camera(uint8_t active);
 /* Bit 0 enables the system meter; bit 1 enables the microphone meter. */
 uint8_t snow_recording_session_set_audio_metering(SnowRecordingSession* session,
                                                   uint32_t source_mask);

@@ -56,6 +56,7 @@ class ScreenRecordingAreaWindow final : public QWidget {
         return m_regionDragActive;
     }
     void setRecordingState(ScreenshotToolPalette::RecordingState state);
+    void setManualCameraActive(bool active);
     void setInputMode(InputMode mode);
     [[nodiscard]] InputMode inputMode() const;
     // Focus the effective input owner; pass-through and blocked areas cannot activate.
@@ -153,6 +154,7 @@ class ScreenRecordingAreaWindow final : public QWidget {
     bool m_followCaptureActive = false;
     qreal m_paddingWidth = 0.0;
     ScreenshotToolPalette::RecordingState m_state = ScreenshotToolPalette::RecordingState::Idle;
+    bool m_manualCameraActive = false;
     InputMode m_inputMode = InputMode::PassThrough;
     bool m_drawingBlocked = false;
     bool m_windowBlocked = false;

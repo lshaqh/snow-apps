@@ -2638,6 +2638,18 @@ SettingsItemDefinition screenRecordingAutoZoomSensitivityItem() {
          {QStringLiteral("2"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "High"))}});
 }
 
+SettingsItemDefinition screenRecordingManualCameraZoomItem() {
+    return switchItem(
+        QStringLiteral("screen-recording.manual-camera-zoom"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Manual camera zoom"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Allow a configurable shortcut to zoom in on the pointer while recording and restore "
+            "the view on the next press"),
+        QStringLiteral("screen_recording/manual_camera_zoom"),
+        SettingsSwitchBinding::ScreenRecordingManualCameraZoom);
+}
+
 SettingsItemDefinition screenRecordingNotifyAfterExportCompletesItem() {
     return switchItem(QStringLiteral("screen-recording.notify-after-export-completes"),
                       QT_TRANSLATE_NOOP("SettingsCatalog", "Notify after export completes"),
@@ -3177,6 +3189,10 @@ QVector<SettingsItemDefinition> screenRecordingShortcutItems() {
                           QStringLiteral("next_recording_area"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Next recording area"),
                           []() { return outlined_icons::Right(); }),
+        localShortcutItem(SettingsLocalShortcutScope::ScreenRecording,
+                          QStringLiteral("toggle_manual_camera_zoom"),
+                          QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle manual camera zoom"),
+                          []() { return outlined_icons::Expand(); }),
     };
 }
 
@@ -4890,6 +4906,7 @@ constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingInt
     {screenRecordingAutoZoomItem},
     {screenRecordingAutoZoomIntensityItem},
     {screenRecordingAutoZoomSensitivityItem},
+    {screenRecordingManualCameraZoomItem},
 };
 
 constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
@@ -7010,6 +7027,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSwitchBinding::ScreenRecordingAutoZoom:
                         expectedKey = QStringLiteral("screen_recording/auto_zoom");
+                        break;
+                    case SettingsSwitchBinding::ScreenRecordingManualCameraZoom:
+                        expectedKey = QStringLiteral("screen_recording/manual_camera_zoom");
                         break;
                     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
                         expectedKey =

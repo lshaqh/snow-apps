@@ -1141,6 +1141,8 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
         return storage::RecordingSettings().previewEffectsWhileRecording();
     case SettingsSwitchBinding::ScreenRecordingAutoZoom:
         return storage::RecordingSettings().autoZoom();
+    case SettingsSwitchBinding::ScreenRecordingManualCameraZoom:
+        return storage::RecordingSettings().manualCameraZoom();
     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
         return storage::RecordingSettings().autoExitAfterRecordingEnds();
     case SettingsSwitchBinding::ScreenRecordingNotifyAfterExportCompletes:
@@ -1541,6 +1543,9 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     if (binding == SettingsSwitchBinding::ScreenRecordingAutoZoom) {
         return storage::RecordingSettings().setAutoZoom(value);
     }
+    if (binding == SettingsSwitchBinding::ScreenRecordingManualCameraZoom) {
+        return storage::RecordingSettings().setManualCameraZoom(value);
+    }
     if (binding == SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds) {
         return storage::RecordingSettings().setAutoExitAfterRecordingEnds(value);
     }
@@ -1641,6 +1646,7 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     case SettingsSwitchBinding::ScreenRecordingShowStatusPrompts:
     case SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording:
     case SettingsSwitchBinding::ScreenRecordingAutoZoom:
+    case SettingsSwitchBinding::ScreenRecordingManualCameraZoom:
     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
     case SettingsSwitchBinding::ScreenRecordingNotifyAfterExportCompletes:
     case SettingsSwitchBinding::ScreenRecordingDeleteFilesOnRecordingClose:
@@ -3207,6 +3213,7 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             {QStringLiteral("screen_recording/microphone_denoise"), false},
             {QStringLiteral("screen_recording/spotlight_enabled"), false},
             {QStringLiteral("screen_recording/spotlight_radius"), 180},
+            {QStringLiteral("screen_recording/manual_camera_zoom"), false},
             {QStringLiteral("screen_recording/post_processing_enabled"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/post_processing_enabled"))},

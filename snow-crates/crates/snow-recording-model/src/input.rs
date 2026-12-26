@@ -233,6 +233,17 @@ impl PointerSample {
     }
 }
 
+/// A manually directed camera keyframe recorded while the user drives the
+/// framing with the manual camera shortcut, mouse and wheel. `active = false`
+/// closes the manual segment and returns the camera to the automatic plan.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+pub struct CameraKeyframeRecord {
+    pub active: bool,
+    pub scale: f32,
+    pub center_x: f32,
+    pub center_y: f32,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum RecordedInput {
     CursorShape(CursorShapeRecord),
@@ -260,6 +271,8 @@ pub enum RecordedInput {
     DesktopPointerViewport(PointerViewport),
     DesktopPointerSample(DesktopPointerSample),
     PointerTrailEdge(PointerTrailEdge),
+    /// Manual camera framing keyframe; appended last to keep older bundles readable.
+    CameraKeyframe(CameraKeyframeRecord),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -332,6 +345,17 @@ impl RecordedInputEvent {
                 validate_key(&click.key)?;
                 if click.down != click.key.down {
                     return Err(invalid("mouse click and key state disagree"));
+                }
+            }
+            RecordedInput::CameraKeyframe(frame) => {
+                if !frame.scale.is_finite()
+                    || !(1.0..=3.0).contains(&frame.scale)
+                    || !frame.center_x.is_finite()
+                    || !(0.0..=1.0).contains(&frame.center_x)
+                    || !frame.center_y.is_finite()
+                    || !(0.0..=1.0).contains(&frame.center_y)
+                {
+                    return Err(invalid("invalid manual camera keyframe"));
                 }
             }
             _ => {}

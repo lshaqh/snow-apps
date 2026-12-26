@@ -188,6 +188,7 @@ enum class SettingsSwitchBinding {
     ScreenRecordingShowStatusPrompts,
     ScreenRecordingPreviewEffectsWhileRecording,
     ScreenRecordingAutoZoom,
+    ScreenRecordingManualCameraZoom,
     ScreenRecordingAutoExitAfterRecordingEnds,
     ScreenRecordingNotifyAfterExportCompletes,
     ScreenRecordingDeleteFilesOnRecordingClose,

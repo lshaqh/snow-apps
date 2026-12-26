@@ -1721,6 +1721,10 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+        <message>
+            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</source>
+            <translation>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</translation>
+        </message>
                 <message>
             <source>Camera zoom intensity</source>
             <translation>Camera zoom intensity</translation>
@@ -1740,6 +1744,10 @@
         <message>
             <source>Far</source>
             <translation>Far</translation>
+        </message>
+        <message>
+            <source>Manual camera zoom</source>
+            <translation>Manual camera zoom</translation>
         </message>
         <message>
             <source>Near</source>
@@ -5628,6 +5636,10 @@
         <message>
             <source>Toggle guides</source>
             <translation>Toggle guides</translation>
+        </message>
+        <message>
+            <source>Toggle manual camera zoom</source>
+            <translation>Toggle manual camera zoom</translation>
         </message>
         <message>
             <source>Toggle shortcuts</source>

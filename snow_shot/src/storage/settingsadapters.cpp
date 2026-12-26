@@ -235,6 +235,7 @@ const QStringList& screenRecordingShortcutActionIds() {
         QStringLiteral("end_recording"),
         QStringLiteral("previous_recording_area"),
         QStringLiteral("next_recording_area"),
+        QStringLiteral("toggle_manual_camera_zoom"),
     };
     return ids;
 }
@@ -328,9 +329,7 @@ bool screenshotHistoryShortcutAllowed(const QString& actionId,
                                       const shortcuts::ShortcutBinding& shortcut) {
     const bool historyAction = actionId == QStringLiteral("previous_screenshot_history") ||
                                actionId == QStringLiteral("next_screenshot_history");
-    const auto identity = shortcuts::effectiveIdentity(shortcut);
-    return historyAction && identity.modifiers == Qt::NoModifier &&
-           (shortcutUsesKey(shortcut, Qt::Key_Comma) || shortcutUsesKey(shortcut, Qt::Key_Period));
+    return historyAction && !shortcut.portableText.isEmpty();
 }
 
 bool isReservedLocalShortcut(const shortcuts::ShortcutBinding& shortcut,
@@ -1762,6 +1761,13 @@ bool ScreenshotSettings::setWindowElementApi(const QString& api) const {
 
 bool ScreenshotShortcutSettings::isReservedShortcut(const shortcuts::ShortcutBinding& shortcut,
                                                     const QString& actionId) {
+    // Screenshot history navigation uses two independent bindings (older and
+    // newer). Let users assign any ordinary key to either direction; ordinary
+    // local shortcut conflict detection still prevents duplicate assignments.
+    if (actionId == QStringLiteral("previous_screenshot_history") ||
+        actionId == QStringLiteral("next_screenshot_history")) {
+        return false;
+    }
     if (isReservedLocalShortcut(shortcut, LocalShortcutPolicy::Screenshot))
         return true;
     if (actionId != QStringLiteral("text_recognition_copy"))
@@ -2798,6 +2804,14 @@ QString RecordingSettings::autoZoomSensitivity() const {
 
 bool RecordingSettings::setAutoZoomSensitivity(const QString& value) const {
     return cache().setValue(QStringLiteral("screen_recording/auto_zoom_sensitivity"), value);
+}
+
+bool RecordingSettings::manualCameraZoom() const {
+    return cache().value(QStringLiteral("screen_recording/manual_camera_zoom")).toBool();
+}
+
+bool RecordingSettings::setManualCameraZoom(bool enabled) const {
+    return cache().setValue(QStringLiteral("screen_recording/manual_camera_zoom"), enabled);
 }
 
 QString RecordingSettings::lastExportDirectory() const {

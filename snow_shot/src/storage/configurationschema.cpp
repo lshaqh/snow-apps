@@ -643,6 +643,7 @@ constexpr SchemaString kSchemaStrings55[] = {u"Q"};
 constexpr SchemaString kSchemaStrings56[] = {u"Tab"};
 constexpr SchemaString kSchemaStrings57[] = {u","};
 constexpr SchemaString kSchemaStrings58[] = {u"."};
+constexpr SchemaString kManualCameraZoomShortcutDefault[] = {u"Alt+M"};
 constexpr SchemaString kSchemaStrings59[] = {u"R"};
 constexpr SchemaString kSchemaStrings60[] = {u"Shift+R"};
 constexpr SchemaString kSchemaStrings61[] = {u"`"};
@@ -1337,6 +1338,7 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
     {u"screen_recording/auto_zoom", booleanDefault(false), ConfigurationValueKind::Boolean},
     {u"screen_recording/auto_zoom_intensity", stringDefault(u"1"), ConfigurationValueKind::String},
     {u"screen_recording/auto_zoom_sensitivity", stringDefault(u"1"), ConfigurationValueKind::String},
+    {u"screen_recording/manual_camera_zoom", booleanDefault(false), ConfigurationValueKind::Boolean},
     // Folder the trim preview saved to last, so the next save dialog opens there.
     {u"screen_recording/last_export_directory", stringDefault(u""),
      ConfigurationValueKind::String},
@@ -1541,6 +1543,9 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
     {u"screen_recording_shortcuts/end_recording", stringsDefault(kSchemaStrings77),
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
+    {u"screen_recording_shortcuts/toggle_manual_camera_zoom",
+     stringsDefault(kManualCameraZoomShortcutDefault), ConfigurationValueKind::StringList, nullptr,
+     nullptr, 2},
     {u"pin_to_screen_shortcuts/copy_to_clipboard", stringsDefault(kSchemaStrings82),
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
     {u"pin_to_screen_shortcuts/copy_original_content", stringsDefault(kSchemaStrings83),

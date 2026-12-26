@@ -1,9 +1,9 @@
 name: Snow Shot recording-enhanced portable build
 
 # Builds this repository, which is based on upstream Snow Shot 1.8.2 (9c308d5)
-# and adds microphone noise suppression plus a mouse-following recording
-# spotlight. Account login, registration, credits/top-up and cloud settings
-# sync are removed; local OCR and the online AI features are kept.
+# and adds microphone noise suppression, a mouse-following recording spotlight,
+# manual camera zoom and freely bindable screenshot history shortcuts.
+# Account login, registration, credits/top-up and cloud settings sync are removed.
 
 on:
   workflow_dispatch:
@@ -267,8 +267,9 @@ jobs:
           snow_shot_image_codec_backend.dll 缺一个都起不来，所以不要只拷贝 exe。
 
           编译源：本仓库，基于 upstream mg-chao/snow-apps @ build/20261209_release_1_8_2 (9c308d5)。
-          新增：麦克风持续背景噪声抑制、录屏鼠标跟随聚光灯。
-          移除：账号登录/注册、充值积分、账号设置页与云设置同步；联网 AI 与本地 OCR 保留。
+          新增：麦克风降噪、录屏鼠标跟随聚光灯、手动云镜（自定义快捷键切换，放大时边框变色）、
+                历史截图前后翻页快捷键自由绑定。
+          移除：账号登录/注册、充值积分、账号设置页与云设置同步；本地 OCR 与自定义模型 AI 保留。
           随包内容
           --------
           * 图片编解码后端 DLL、OCR 子进程、MCP 桥、更新服务、crashpad handler。
@@ -320,8 +321,11 @@ jobs:
           更新说明
           - 新增：麦克风降噪，抑制持续背景噪声（麦克风增益弹层可开关，自动录制选项 microphone_denoise）。
           - 新增：录屏聚光灯，焦点跟随鼠标，外围平滑压暗（自动录制选项 spotlight_enabled / spotlight_radius，48–720 px）。
+          - 新增：手动云镜。设置中开启"手动云镜"后可自定义快捷键（默认 Alt+M），录制中按一下放大并跟随鼠标、滚轮调缩放，再按一下恢复；放大时录制窗口边框变为紫色提示。
+          - 新增：历史截图"上一张/下一张"快捷键可自由绑定任意普通快捷键，不再限于 , 和 .。
           - 移除：账号登录/注册、充值与积分、账号设置页、云设置同步；去掉"需要登录"的入口。
-          - 保留：联网 AI（翻译、表格识别、LaTeX 识别、图片转 Markdown/HTML）、本地截图/录屏/OCR。
+          - 保留：本地截图/录屏/OCR、自定义模型 API Key 的 AI 能力。
+          - 说明：内置需账号令牌的联网 AI 在去除登录体系后不可用；如需使用请配置自定义模型 API Key。
           - 保留 upstream 1.8.2 的全部截图、录制与标注能力。
 
           用法：解压后**整目录**使用，双击 snow_shot.exe；不要只拷 exe

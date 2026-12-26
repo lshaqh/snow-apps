@@ -703,6 +703,8 @@ class RecordingSettings final {
     bool setAutoZoomIntensity(const QString& value) const;
     [[nodiscard]] QString autoZoomSensitivity() const;
     bool setAutoZoomSensitivity(const QString& value) const;
+    [[nodiscard]] bool manualCameraZoom() const;
+    bool setManualCameraZoom(bool enabled) const;
     [[nodiscard]] QString lastExportDirectory() const;
     bool setLastExportDirectory(const QString& directory) const;
     [[nodiscard]] bool notifyAfterExportCompletes() const;

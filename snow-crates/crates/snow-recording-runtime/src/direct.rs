@@ -162,6 +162,8 @@ pub struct DirectRecordingConfig {
     pub auto_zoom_intensity: u8,
     /// Auto zoom preset: 0=low, 1=standard, 2=high (how fast the camera pulls back).
     pub auto_zoom_sensitivity: u8,
+    /// Allow the user to switch manual camera framing on/off while recording.
+    pub manual_camera_zoom: bool,
     /// Preferred recording backend on Windows; other backends remain available as fallbacks.
     pub capture_backend: CaptureBackendKind,
     pub output_path: PathBuf,
@@ -208,6 +210,7 @@ impl DirectRecordingConfig {
             auto_zoom: false,
             auto_zoom_intensity: 1,
             auto_zoom_sensitivity: 1,
+            manual_camera_zoom: false,
             keyboard_filter: Default::default(),
             webcam: None,
             audio_mode: Default::default(),
@@ -281,6 +284,7 @@ impl DirectRecordingConfig {
 
     pub(crate) fn needs_mouse_positions(&self) -> bool {
         self.auto_zoom
+            || self.manual_camera_zoom
             || self.mouse_trail_rgba[3] != 0
             || (self.show_cursor && self.mouse_highlight_rgba[3] != 0)
     }

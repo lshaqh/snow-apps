@@ -1721,6 +1721,10 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+        <message>
+            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</source>
+            <translation>录制中可通过自定义快捷键放大并跟随鼠标，再按一次恢复原画面；放大时录制窗口边框会变色提示</translation>
+        </message>
                 <message>
             <source>Camera zoom intensity</source>
             <translation>运镜强度</translation>
@@ -1740,6 +1744,10 @@
         <message>
             <source>Far</source>
             <translation>远</translation>
+        </message>
+        <message>
+            <source>Manual camera zoom</source>
+            <translation>手动云镜</translation>
         </message>
         <message>
             <source>Near</source>
@@ -5628,6 +5636,10 @@
         <message>
             <source>Toggle guides</source>
             <translation>切换辅助线</translation>
+        </message>
+        <message>
+            <source>Toggle manual camera zoom</source>
+            <translation>切换手动云镜</translation>
         </message>
         <message>
             <source>Toggle shortcuts</source>

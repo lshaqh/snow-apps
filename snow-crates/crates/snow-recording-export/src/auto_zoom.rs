@@ -296,6 +296,148 @@ pub fn plan_auto_zoom(
     ZoomPlan { shots, track }
 }
 
+/// Combine automatic camera zoom with manually directed keyframes recorded
+/// while the user drove the camera (configurable toggle shortcut, mouse focus,
+/// wheel zoom). Manual
+/// segments override the automatic plan; outside them the automatic track is
+/// kept unchanged.
+pub fn plan_camera_zoom_with_manual(
+    telemetry: &ZoomTelemetry,
+    manual_events: &[snow_recording_model::RecordedInputEvent],
+    auto_enabled: bool,
+    intensity: ZoomIntensity,
+    sensitivity: ZoomSensitivity,
+    duration: f64,
+    fps: u32,
+) -> Option<ZoomPlan> {
+    use snow_recording_model::RecordedInput;
+
+    let mut frames = Vec::new();
+    for event in manual_events {
+        if let RecordedInput::CameraKeyframe(frame) = &event.event {
+            frames.push((event.timestamp_ms as f64 / 1000.0, *frame));
+        }
+    }
+    let auto = if auto_enabled {
+        plan_auto_zoom(telemetry, intensity, sensitivity, fps)
+    } else {
+        ZoomPlan {
+            shots: Vec::new(),
+            track: CameraTrack {
+                fps: fps.max(1),
+                keyframes: Vec::new(),
+            },
+        }
+    };
+    if frames.is_empty() {
+        return (!auto.is_identity()).then_some(auto);
+    }
+
+    // Group keyframes into (start, end, samples) segments.
+    let mut segments: Vec<(f64, f64, Vec<(f64, CameraKeyframe)>)> = Vec::new();
+    let mut current: Option<(f64, Vec<(f64, CameraKeyframe)>)> = None;
+    for (time, frame) in frames {
+        if frame.active {
+            let keyframe = CameraKeyframe {
+                time,
+                scale: f64::from(frame.scale),
+                center_x: f64::from(frame.center_x),
+                center_y: f64::from(frame.center_y),
+            };
+            let entry = current.get_or_insert_with(|| (time, Vec::new()));
+            entry.1.push((time, keyframe));
+        } else if let Some((start, points)) = current.take()
+            && !points.is_empty()
+        {
+            segments.push((start, time, points));
+        }
+    }
+    if let Some((start, points)) = current.take()
+        && !points.is_empty()
+    {
+        segments.push((start, duration, points));
+    }
+    if segments.is_empty() {
+        return (!auto.is_identity()).then_some(auto);
+    }
+
+    let shots: Vec<ZoomShot> = segments
+        .iter()
+        .map(|(start, end, points)| ZoomShot {
+            start: *start,
+            end: *end,
+            anchor_time: points[0].0,
+            center_x: points[0].1.center_x,
+            center_y: points[0].1.center_y,
+            scale: points
+                .iter()
+                .map(|point| point.1.scale)
+                .fold(0.0_f64, f64::max),
+        })
+        .collect();
+
+    let fps = fps.max(1);
+    let step = 1.0 / f64::from(fps);
+    let total = ((duration / step).ceil() as usize).max(1);
+    let auto_frames = auto.track.keyframes.len();
+    let mut keyframes = if auto_frames == total {
+        auto.track.keyframes
+    } else {
+        (0..total)
+            .map(|i| CameraKeyframe::identity(i as f64 * step))
+            .collect()
+    };
+    for i in 0..total {
+        keyframes[i].time = i as f64 * step;
+    }
+    let fade = 0.25_f64;
+    for (start, end, points) in &segments {
+        let first = points[0].1;
+        let last = points.last().expect("non-empty manual segment").1;
+        for (i, keyframe) in keyframes.iter_mut().enumerate() {
+            let t = i as f64 * step;
+            if t < *start || t > *end {
+                continue;
+            }
+            let mut camera = last;
+            for pair in points.windows(2) {
+                if t >= pair[0].0 && t <= pair[1].0 {
+                    let span = pair[1].0 - pair[0].0;
+                    let alpha = if span > 0.0 {
+                        ((t - pair[0].0) / span).clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    };
+                    camera = CameraKeyframe {
+                        time: t,
+                        scale: pair[0].1.scale + (pair[1].1.scale - pair[0].1.scale) * alpha,
+                        center_x: pair[0].1.center_x
+                            + (pair[1].1.center_x - pair[0].1.center_x) * alpha,
+                        center_y: pair[0].1.center_y
+                            + (pair[1].1.center_y - pair[0].1.center_y) * alpha,
+                    };
+                    break;
+                }
+            }
+            if t < first.time {
+                camera = first;
+            }
+            let mix = (((t - *start) / fade).clamp(0.0, 1.0))
+                .min(((*end - t) / fade).clamp(0.0, 1.0));
+            *keyframe = CameraKeyframe {
+                time: t,
+                scale: 1.0 + (camera.scale - 1.0) * mix,
+                center_x: 0.5 + (camera.center_x - 0.5) * mix,
+                center_y: 0.5 + (camera.center_y - 0.5) * mix,
+            };
+        }
+    }
+    Some(ZoomPlan {
+        shots,
+        track: CameraTrack { fps, keyframes },
+    })
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Attention {
     start: f64,

@@ -1721,6 +1721,10 @@
     </context>
     <context>
         <name>SettingsCatalog</name>
+        <message>
+            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</source>
+            <translation>Настраиваемая клавиша во время записи приближает кадр к курсору, а повторное нажатие возвращает исходный масштаб</translation>
+        </message>
                 <message>
             <source>Camera zoom intensity</source>
             <translation>Интенсивность автоматического масштабирования</translation>
@@ -1740,6 +1744,10 @@
         <message>
             <source>Far</source>
             <translation>Далеко</translation>
+        </message>
+        <message>
+            <source>Manual camera zoom</source>
+            <translation>Ручное масштабирование камеры</translation>
         </message>
         <message>
             <source>Near</source>
@@ -5628,6 +5636,10 @@
         <message>
             <source>Toggle guides</source>
             <translation>Переключать направляющие</translation>
+        </message>
+        <message>
+            <source>Toggle manual camera zoom</source>
+            <translation>Переключить ручное масштабирование камеры</translation>
         </message>
         <message>
             <source>Toggle shortcuts</source>

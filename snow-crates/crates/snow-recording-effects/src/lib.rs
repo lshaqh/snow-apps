@@ -4,6 +4,7 @@ pub mod keyboard_hook;
 pub mod keyboard_overlay;
 pub mod keyboard_rasterizer;
 pub mod laser_trail;
+pub mod manual_camera;
 pub mod mouse_effects;
 pub mod mouse_hook;
 pub mod playback;
