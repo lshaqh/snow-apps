@@ -1628,12 +1628,14 @@ impl InputRecorder {
         }
         let width = f64::from(self.logical.0.max(1));
         let height = f64::from(self.logical.1.max(1));
+        let content_left = f64::from(view.content.x);
+        let content_top = f64::from(view.content.y);
+        let content_width = f64::from(view.content.width);
+        let content_height = f64::from(view.content.height);
         (
-            ((view.content.x + (dx - view.desktop.x) / view.desktop.width * view.content.width)
-                / width)
+            ((content_left + (dx - view.desktop.x) / view.desktop.width * content_width) / width)
                 .clamp(0.0, 1.0),
-            ((view.content.y + (dy - view.desktop.y) / view.desktop.height * view.content.height)
-                / height)
+            ((content_top + (dy - view.desktop.y) / view.desktop.height * content_height) / height)
                 .clamp(0.0, 1.0),
         )
     }
