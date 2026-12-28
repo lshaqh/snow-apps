@@ -21,6 +21,14 @@ RecordingRenderDialog::RecordingRenderDialog(QObject* parent, QScreen* screen,
     using namespace adqt::widgets;
     modal = snow_shot::presentation::createScreenRecordingModal(this, windowOwner);
     modal->setObjectName(QStringLiteral("screenRecordingRenderModal"));
+    // Rendering runs asynchronously in the native task, so the progress window is
+    // detached from the (always-on-top) recording preview and made a regular
+    // taskbar window: it can be minimized while the export keeps running instead
+    // of covering the desktop until it finishes.
+    snow_shot::presentation::modal_window::detach(*modal);
+    modal->setWindowTaskbarVisible(true);
+    modal->setWindowMinimizeButtonVisible(true);
+    modal->setWindowAlwaysOnTop(false);
     modal->setWindowScreen(screen);
     modal->setWindowAnchorGeometry(anchorGeometry);
     modal->setPreferredWidth(500);
@@ -50,21 +58,24 @@ RecordingRenderDialog::RecordingRenderDialog(QObject* parent, QScreen* screen,
     auto* actions = new QHBoxLayout(footer);
     actions->setContentsMargins(0, 0, 0, 0);
     actions->addStretch();
+    minimizeButton = new AdButton(footer);
     cancelButton = new AdButton(footer);
     retryButton = new AdButton(footer);
     keepButton = new AdButton(footer);
     discardButton = new AdButton(footer);
     discardButton->setAccentRole(AdButton::AccentRole::Danger);
+    minimizeButton->setObjectName(QStringLiteral("screenRecordingRenderMinimize"));
     cancelButton->setObjectName(QStringLiteral("screenRecordingRenderCancel"));
     retryButton->setObjectName(QStringLiteral("screenRecordingRenderRetry"));
     keepButton->setObjectName(QStringLiteral("screenRecordingRenderKeepSource"));
     discardButton->setObjectName(QStringLiteral("screenRecordingRenderDiscard"));
     retryButton->setButtonStyle(AdButton::ButtonStyle::Solid);
     retryButton->setAccentRole(AdButton::AccentRole::Primary);
-    for (auto* button : {cancelButton, retryButton, keepButton, discardButton})
+    for (auto* button : {minimizeButton, cancelButton, retryButton, keepButton, discardButton})
         actions->addWidget(button);
     modal->setFooterWidget(footer);
 
+    connect(minimizeButton, &AdButton::clicked, this, [this] { modal->minimizeWindow(); });
     connect(cancelButton, &AdButton::clicked, this, [this] {
         if (cancel)
             cancel();
@@ -132,12 +143,16 @@ void RecordingRenderDialog::refresh() {
                 ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Original recording:\n%1")
                 : QT_TRANSLATE_NOOP("RecordingRenderDialog", "Source files are preserved in:\n%1"))
             .arg(path));
+    minimizeButton->setText(
+        renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Minimize")));
+    minimizeButton->setAccessibleName(minimizeButton->text());
     cancelButton->setText(renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Cancel")));
     retryButton->setText(renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Retry")));
     keepButton->setText(renderText(
         originalAvailable ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Use original recording")
                           : QT_TRANSLATE_NOOP("RecordingRenderDialog", "Keep source files")));
     discardButton->setText(renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Discard")));
+    minimizeButton->setVisible(!retained);
     cancelButton->setVisible(!retained);
     cancelButton->setEnabled(!cancelRequested && !busy);
     for (auto* button : {retryButton, keepButton, discardButton}) {

@@ -61,6 +61,7 @@ constexpr std::array ALL_ACTIONS = {
     GlobalShortcutAction::ToggleGlobalShortcuts,
     GlobalShortcutAction::ToggleGlobalMouse,
     GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
+    GlobalShortcutAction::ToggleManualCameraZoom,
 };
 
 std::size_t actionIndex(GlobalShortcutAction action) {
@@ -219,6 +220,8 @@ shortcuts::ShortcutBindingList persistedShortcuts(const storage::ShortcutSetting
         return settings.toggleGlobalMouse();
     case GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow:
         return settings.toggleDisableOnFocusedFullscreenWindow();
+    case GlobalShortcutAction::ToggleManualCameraZoom:
+        return settings.toggleManualCameraZoom();
     }
     return {};
 }
@@ -304,6 +307,8 @@ bool persistShortcuts(const storage::ShortcutSettings& settings, GlobalShortcutA
         return settings.setToggleGlobalMouse(bindings);
     case GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow:
         return settings.setToggleDisableOnFocusedFullscreenWindow(bindings);
+    case GlobalShortcutAction::ToggleManualCameraZoom:
+        return settings.setToggleManualCameraZoom(bindings);
     }
     return false;
 }

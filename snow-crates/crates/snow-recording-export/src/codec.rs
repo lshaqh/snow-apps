@@ -799,7 +799,8 @@ mod tests {
                 purpose,
                 false
             ));
-            assert_eq!(options.get("global_quality"), Some("18"));
+            let expected = quality_to_h264_crf(80).to_string();
+            assert_eq!(options.get("global_quality"), Some(expected.as_str()));
             assert_eq!(options.get("look_ahead"), None);
             assert_eq!(options.get("look_ahead_depth"), None);
         }

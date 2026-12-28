@@ -1642,10 +1642,9 @@ struct ScreenRecordingController::Impl {
             const auto sources = sessionOutputSettings.inputs;
             // Auto camera zoom re-frames the clip while it is exported, which
             // requires the deferred pipeline even when post processing is off.
-            const bool autoZoom = settings.autoZoom();
-            // Manual camera zoom records framing keyframes into the deferred input
-            // stream, so it needs the same export pipeline as auto camera zoom.
+            // Manual camera zoom owns the framing when both are enabled.
             const bool manualCameraZoom = settings.manualCameraZoom();
+            const bool autoZoom = settings.autoZoom() && !manualCameraZoom;
             // Presets are stored as "0"/"1"/"2"; anything else falls back to
             // the standard preset so a hand-edited config cannot kill zooming.
             const auto zoomPreset = [](const QString& raw) -> uint32_t {
@@ -3515,6 +3514,10 @@ void ScreenRecordingController::stopRecordingAndCopy() {
 
 void ScreenRecordingController::openRecordingFolder() {
     m_impl->invokeRecordingCommand(Impl::Command::OpenFolder);
+}
+
+void ScreenRecordingController::toggleManualCameraZoom() {
+    m_impl->toggleManualCameraZoom();
 }
 
 void ScreenRecordingController::prepareForSessionEnd(int timeoutMs) {

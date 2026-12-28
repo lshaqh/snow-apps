@@ -264,6 +264,8 @@ class ShortcutSettings final {
     [[nodiscard]] shortcuts::ShortcutBindingList toggleDisableOnFocusedFullscreenWindow() const;
     bool
     setToggleDisableOnFocusedFullscreenWindow(const shortcuts::ShortcutBindingList& bindings) const;
+    [[nodiscard]] shortcuts::ShortcutBindingList toggleManualCameraZoom() const;
+    bool setToggleManualCameraZoom(const shortcuts::ShortcutBindingList& bindings) const;
 };
 
 class GlobalShortcutSettings final {

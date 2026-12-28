@@ -89,6 +89,10 @@
             <translation>保留源文件</translation>
         </message>
         <message>
+            <source>Minimize</source>
+            <translation>最小化</translation>
+        </message>
+        <message>
             <source>Original recording:
 %1</source>
             <translation>原始录制文件：
@@ -232,6 +236,14 @@
         <message>
             <source>Close preview</source>
             <translation>关闭预览</translation>
+        </message>
+        <message>
+            <source>Minimize preview</source>
+            <translation>最小化预览</translation>
+        </message>
+        <message>
+            <source>Restore preview</source>
+            <translation>还原预览</translation>
         </message>
         <message>
             <source>Export format</source>

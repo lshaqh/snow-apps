@@ -115,11 +115,14 @@ inline constexpr auto globalActionTraitsCatalog = [] {
         GlobalActionTraits{A::ScreenshotPinWindowToScreen,
                            "global_shortcuts/screenshot_pin_window_to_screen", F::PinToScreen,
                            P::ScreenRecording},
-        GlobalActionTraits{A::RadialMenu, "global_shortcuts/radial_menu", {}, P::None}};
+        GlobalActionTraits{A::RadialMenu, "global_shortcuts/radial_menu", {}, P::None},
+        GlobalActionTraits{A::ToggleManualCameraZoom,
+                           "global_shortcuts/toggle_manual_camera_zoom", F::ScreenRecording,
+                           P::None}};
 }();
 
 static_assert(globalActionTraitsCatalog.size() ==
-              static_cast<std::size_t>(GlobalShortcutAction::RadialMenu) + 1);
+              static_cast<std::size_t>(GlobalShortcutAction::ToggleManualCameraZoom) + 1);
 static_assert([] {
     for (std::size_t index = 0; index < globalActionTraitsCatalog.size(); ++index)
         if (static_cast<std::size_t>(globalActionTraitsCatalog[index].action) != index)

@@ -23,6 +23,7 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     void setPlaybackAvailable(bool available);
     void setLoopEnabled(bool enabled);
     [[nodiscard]] bool loopEnabled() const;
+    void setPreviewMinimized(bool minimized);
     void setSpeedPercent(quint32 percent);
     [[nodiscard]] quint32 speedPercent() const;
     [[nodiscard]] int firstFrame() const;
@@ -34,6 +35,8 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     std::function<void()> playbackToggleRequested;
     // Leaves the preview and restores the recording region selection.
     std::function<void()> closeRequested;
+    // Minimizes / restores the preview window behind the trim toolbar.
+    std::function<void()> minimizeRequested;
     std::function<void(int)> seekRequested;
     std::function<void(int, int, int)> rangeChanged;
     std::function<void(quint32)> speedChanged;
@@ -55,6 +58,7 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     void updatePlaybackControl();
     void updateLoopControl();
     void updateVolumeText();
+    void updateMinimizeControl();
     [[nodiscard]] int formatControlsWidth() const;
     void layoutHandles();
     void moveHandle(QSlider* handle, const QPointF& position);
@@ -62,6 +66,7 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     [[nodiscard]] int frameAt(qreal x) const;
     [[nodiscard]] QRectF trackRect() const;
     adqt::widgets::AdButton* m_close = nullptr;
+    adqt::widgets::AdButton* m_minimize = nullptr;
     adqt::widgets::AdButton* m_replay = nullptr;
     adqt::widgets::AdButton* m_playPause = nullptr;
     adqt::widgets::AdButton* m_loop = nullptr;
@@ -73,6 +78,7 @@ class RecordingTrimToolbar final : public ScreenshotToolbarPanel,
     quint32 m_volumePercent = 100;
     bool m_canChooseFormat = false;
     bool m_loopEnabled = false;
+    bool m_previewMinimized = false;
     QSlider* m_first = nullptr;
     QSlider* m_end = nullptr;
     QSlider* m_dragging = nullptr;

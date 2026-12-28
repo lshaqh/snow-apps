@@ -424,7 +424,9 @@ void RecordingRenderJob::detachWindowOwner() {
     const bool reopen = s.modal->isOpen();
     s.modal->close();
     snow_shot::presentation::modal_window::detach(*s.modal);
-    s.modal->setWindowAlwaysOnTop(true);
+    // Rendering keeps running while the progress window is minimized, so it must
+    // not be pinned above every other window once the preview has been released.
+    s.modal->setWindowAlwaysOnTop(false);
     if (reopen)
         s.modal->open();
 }

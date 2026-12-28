@@ -41,6 +41,10 @@ class ScreenRecordingController final : public QObject {
     void startRecording();
     void stopRecordingAndCopy();
     void openRecordingFolder();
+    // Zooms the manual camera framing in on the pointer (or restores the view
+    // when it is already zoomed). Ignored unless a recording is running and the
+    // manual camera zoom preference is enabled.
+    void toggleManualCameraZoom();
     // Terminal session shutdown: preserve media without dialogs or an event loop.
     void prepareForSessionEnd(int timeoutMs);
     void offerRecordingRecovery();

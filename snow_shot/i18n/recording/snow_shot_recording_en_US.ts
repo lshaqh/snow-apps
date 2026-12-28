@@ -89,6 +89,10 @@
             <translation>Keep source files</translation>
         </message>
         <message>
+            <source>Minimize</source>
+            <translation>Minimize</translation>
+        </message>
+        <message>
             <source>Original recording:
 %1</source>
             <translation>Original recording:
@@ -232,6 +236,14 @@
         <message>
             <source>Close preview</source>
             <translation>Close preview</translation>
+        </message>
+        <message>
+            <source>Minimize preview</source>
+            <translation>Minimize preview</translation>
+        </message>
+        <message>
+            <source>Restore preview</source>
+            <translation>Restore preview</translation>
         </message>
         <message>
             <source>Export format</source>

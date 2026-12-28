@@ -1008,6 +1008,16 @@ bool ShortcutSettings::setToggleDisableOnFocusedFullscreenWindow(
         QStringLiteral("global_shortcuts/toggle_disable_on_focused_fullscreen_window"), bindings);
 }
 
+shortcuts::ShortcutBindingList ShortcutSettings::toggleManualCameraZoom() const {
+    return shortcutValue(QStringLiteral("global_shortcuts/toggle_manual_camera_zoom"));
+}
+
+bool ShortcutSettings::setToggleManualCameraZoom(
+    const shortcuts::ShortcutBindingList& bindings) const {
+    return setShortcutValue(QStringLiteral("global_shortcuts/toggle_manual_camera_zoom"),
+                            bindings);
+}
+
 #if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
 bool ExtendedFeaturesSettings::translationPageEnabled() const {
     return cache()

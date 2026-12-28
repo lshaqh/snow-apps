@@ -89,6 +89,10 @@
             <translation>Сохранить исходные файлы</translation>
         </message>
         <message>
+            <source>Minimize</source>
+            <translation>Свернуть</translation>
+        </message>
+        <message>
             <source>Original recording:
 %1</source>
             <translation>Исходная запись:
@@ -232,6 +236,14 @@
         <message>
             <source>Close preview</source>
             <translation>Закрыть предпросмотр</translation>
+        </message>
+        <message>
+            <source>Minimize preview</source>
+            <translation>Свернуть предпросмотр</translation>
+        </message>
+        <message>
+            <source>Restore preview</source>
+            <translation>Развернуть предпросмотр</translation>
         </message>
         <message>
             <source>Export format</source>

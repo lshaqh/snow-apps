@@ -129,6 +129,9 @@ class ScreenRecordingAreaWindow final : public QWidget {
     [[nodiscard]] int minimumRegionExtent() const;
     void updateRegionCursor(const QPointF& position);
     void applyNativePassThrough(bool enabled);
+    // The trim preview is not a live capture surface: it may sit behind other
+    // windows so the user can keep working while the clip is reviewed or saved.
+    void applyPreviewTopMost(bool topMost);
     [[nodiscard]] bool regionEditingEnabled() const;
     [[nodiscard]] bool drawingEnabled() const;
     [[nodiscard]] Qt::Edges resizeEdgesAt(const QPointF& position) const;

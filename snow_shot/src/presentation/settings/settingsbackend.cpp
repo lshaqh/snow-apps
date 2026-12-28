@@ -1540,11 +1540,23 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     if (binding == SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording) {
         return storage::RecordingSettings().setPreviewEffectsWhileRecording(value);
     }
+    // Auto camera zoom and manual camera zoom are mutually exclusive: enabling one
+    // turns the other off so the recording always has a single camera behavior.
     if (binding == SettingsSwitchBinding::ScreenRecordingAutoZoom) {
-        return storage::RecordingSettings().setAutoZoom(value);
+        const bool accepted = storage::RecordingSettings().setAutoZoom(value);
+        if (accepted && value && storage::RecordingSettings().manualCameraZoom()) {
+            static_cast<void>(storage::RecordingSettings().setManualCameraZoom(false));
+            emit synchronized();
+        }
+        return accepted;
     }
     if (binding == SettingsSwitchBinding::ScreenRecordingManualCameraZoom) {
-        return storage::RecordingSettings().setManualCameraZoom(value);
+        const bool accepted = storage::RecordingSettings().setManualCameraZoom(value);
+        if (accepted && value && storage::RecordingSettings().autoZoom()) {
+            static_cast<void>(storage::RecordingSettings().setAutoZoom(false));
+            emit synchronized();
+        }
+        return accepted;
     }
     if (binding == SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds) {
         return storage::RecordingSettings().setAutoExitAfterRecordingEnds(value);

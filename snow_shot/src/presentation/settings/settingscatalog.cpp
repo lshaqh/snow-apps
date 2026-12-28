@@ -263,6 +263,21 @@ SettingsItemDefinition openScreenRecordingFolderItem() {
         []() { return custom_outlined_icons::RecordingFolder(); });
 }
 
+SettingsItemDefinition toggleManualCameraZoomItem() {
+    auto item = quickActionItem(
+        QStringLiteral("quick.toggle-manual-camera-zoom"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle manual camera zoom"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Allow a configurable shortcut to zoom in on the pointer while recording and restore "
+            "the view on the next press"),
+        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Manual camera zoom"))},
+        GlobalShortcutAction::ToggleManualCameraZoom, []() { return outlined_icons::Expand(); });
+    // Only meaningful while a recording is running, so keep it out of the tray menu.
+    std::get<SettingsShortcutActionDefinition>(item.payload).showInTrayMenu = false;
+    return item;
+}
+
 SettingsItemDefinition openCaptureHistoryItem() {
     return quickActionItem(
         QStringLiteral("quick.open-capture-history"),
@@ -4331,6 +4346,7 @@ constexpr CatalogItemFactory catalogPageGlobalHotkeysSectionScreenRecordingItems
     {screenRecordItem},
     {screenRecordCopyItem},
     {openScreenRecordingFolderItem},
+    {toggleManualCameraZoomItem},
 };
 
 constexpr CatalogItemFactory catalogPageGlobalHotkeysSectionOtherItems[] = {

@@ -249,6 +249,9 @@ class AdModal final : public QObject {
   // Open, or restore and activate an already open surface without resetting geometry.
   void present();
   void presentWithoutActivating();
+  // Minimizes the window surface to the taskbar; the dialog stays open and can
+  // be restored through the taskbar or present(). No-op outside window mode.
+  void minimizeWindow();
 
   bool isOpen() const;
   void setOpen(bool value);

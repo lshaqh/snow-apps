@@ -76,6 +76,20 @@ RecordingTrimSession::RecordingTrimSession(ScreenRecordingAreaWindow* area,
         if (closeRequested)
             closeRequested();
     };
+    // The preview may be minimized so the desktop behind it stays usable; the
+    // trim toolbar stays visible and offers the restore action.
+    m_panel->minimizeRequested = [this] {
+        if (!m_area || m_detached)
+            return;
+        const bool minimize = !m_area->isMinimized();
+        if (minimize) {
+            m_area->showMinimized();
+        } else {
+            m_area->showNormal();
+            m_area->raise();
+        }
+        m_panel->setPreviewMinimized(minimize);
+    };
     m_panel->loopChanged = [this](bool enabled) { setLoopEnabled(enabled); };
     m_panel->seekRequested = [this](int frame) { seek(frame, false); };
     m_panel->rangeChanged = [this](int first, int end, int preview) {
@@ -461,11 +475,24 @@ void RecordingTrimSession::chooseSavePath(const Selection& selection) {
     const QString filter = QStringLiteral("%1 (*.%2)").arg(suffix.toUpper(), suffix);
     // Start where the user saved last time; the configured recording directory is
     // only the fallback for the very first save.
-    const QString remembered = snow_shot::storage::RecordingSettings().lastExportDirectory();
-    const QString base = remembered.isEmpty() ? m_outputPath : remembered;
+    const QString remembered =
+        snow_shot::storage::RecordingSettings().lastExportDirectory().trimmed();
+    const QString rememberedDirectory =
+        !remembered.isEmpty() && QFileInfo(remembered).isDir() ? remembered : QString();
+    // nextOutput() derives the folder from a file path, so hand it a file inside
+    // the remembered folder instead of the folder itself (whose QFileInfo parent
+    // would be one level too high).
+    const QString baseFile =
+        rememberedDirectory.isEmpty()
+            ? m_outputPath
+            : QDir(rememberedDirectory).filePath(QFileInfo(m_outputPath).fileName());
+    const QString initialPath = nextOutput(baseFile, suffix, m_exportContext);
     auto* dialog =
         new QFileDialog(m_area, trimText(QT_TRANSLATE_NOOP("RecordingTrimSession", "Save to file")),
-                        nextOutput(base, suffix, m_exportContext), filter);
+                        initialPath, filter);
+    if (!rememberedDirectory.isEmpty())
+        dialog->setDirectory(rememberedDirectory);
+    dialog->selectFile(QFileInfo(initialPath).fileName());
     m_saveDialog = dialog;
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 #ifdef Q_OS_MACOS
@@ -480,8 +507,15 @@ void RecordingTrimSession::chooseSavePath(const Selection& selection) {
         if (m_saveDialog != dialog)
             return;
         m_saveDialog.clear();
-        if (!m_detached && result == QDialog::Accepted)
-            beginExport(ExportKind::Save, selection, dialog->selectedFiles().value(0));
+        if (!m_detached && result == QDialog::Accepted) {
+            const QString selected = dialog->selectedFiles().value(0);
+            // Remember the chosen folder right away so a failed or canceled
+            // export still reopens the dialog where the user navigated to.
+            if (!selected.isEmpty())
+                static_cast<void>(snow_shot::storage::RecordingSettings().setLastExportDirectory(
+                    QFileInfo(selected).absolutePath()));
+            beginExport(ExportKind::Save, selection, selected);
+        }
     });
     dialog->show();
 }

@@ -2052,6 +2052,11 @@ class ApplicationController::Impl {
         case presentation::GlobalShortcutAction::OpenScreenRecordingFolder:
             static_cast<void>(presentation::recording::openScreenRecordingFolder());
             break;
+        case presentation::GlobalShortcutAction::ToggleManualCameraZoom:
+            if (ScreenshotController* controller = ensureScreenshotController()) {
+                controller->toggleManualCameraZoom();
+            }
+            break;
         case presentation::GlobalShortcutAction::OpenCaptureHistory:
             ensureMainWindow().showScreenshotHistory();
             break;

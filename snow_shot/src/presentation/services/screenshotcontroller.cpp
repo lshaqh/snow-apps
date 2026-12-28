@@ -5845,6 +5845,10 @@ void ScreenshotController::Impl::saveSelectionWithSystemDialog(
     if (!receiver || m_captureEpoch != epoch || selectedPath.isEmpty()) {
         return;
     }
+    // Remember the chosen folder immediately so the next save dialog opens there
+    // even if writing this file is cancelled or fails.
+    static_cast<void>(
+        outputSettings.setLastManualSaveDirectory(QFileInfo(selectedPath).absolutePath()));
     const ScreenshotImageFileFormat format =
         ScreenshotImageFileService::formatForDialogSelection(selectedPath, selectedFilter);
     if (!supportsFormat(format)) {
@@ -5920,6 +5924,7 @@ void ScreenshotController::Impl::saveRecognitionResultWithSystemDialog(
         QFileDialog::DontConfirmOverwrite);
     if (!lifetime || epoch != m_captureEpoch || selectedPath.isEmpty())
         return;
+    static_cast<void>(settings.setLastManualSaveDirectory(QFileInfo(selectedPath).absolutePath()));
     if (snapshot.document)
         selectedPath =
             ScreenshotRecognitionFileExport::pathForSelectedFilter(selectedPath, selectedFilter);
@@ -8039,6 +8044,11 @@ void ScreenshotController::openScreenRecordingFolder() {
     if (m_impl->ensureRecordingFeature()) {
         m_impl->m_screenRecordingController->openRecordingFolder();
     }
+}
+
+void ScreenshotController::toggleManualCameraZoom() {
+    if (m_impl->m_screenRecordingController != nullptr)
+        m_impl->m_screenRecordingController->toggleManualCameraZoom();
 }
 
 void ScreenshotController::editHistoryRecord(const QString& recordId) {

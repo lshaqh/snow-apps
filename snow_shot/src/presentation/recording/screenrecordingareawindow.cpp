@@ -212,6 +212,8 @@ void ScreenRecordingAreaWindow::setTrimming(bool enabled) {
     cancelWebcamInteraction();
     m_trimming = enabled;
     if (!enabled) {
+        if (isMinimized())
+            showNormal();
         setMinimumSize(0, 0);
         setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
     }
@@ -221,7 +223,26 @@ void ScreenRecordingAreaWindow::setTrimming(bool enabled) {
     m_canvas->setVisible(!m_audioOnly && !enabled && !m_followCaptureActive);
     if (!enabled)
         m_previewFrame = {};
+    // While the clip preview is open the window must not block the desktop: it
+    // can be covered by other windows (and therefore by its own save dialogs).
+    applyPreviewTopMost(!enabled);
     applyInputMode();
+}
+
+void ScreenRecordingAreaWindow::applyPreviewTopMost(bool topMost) {
+#if defined(Q_OS_WIN) || defined(_WIN32)
+    if (QGuiApplication::platformName() != QStringLiteral("windows")) {
+        return;
+    }
+    const HWND handle = reinterpret_cast<HWND>(internalWinId());
+    if (handle == nullptr) {
+        return;
+    }
+    SetWindowPos(handle, topMost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+#else
+    Q_UNUSED(topMost);
+#endif
 }
 
 void ScreenRecordingAreaWindow::setPreviewFrame(const QImage& frame) {
@@ -447,6 +468,9 @@ void ScreenRecordingAreaWindow::setRecordingState(ScreenshotToolPalette::Recordi
     m_state = state;
     cancelRegionInteraction();
     applyInputMode();
+    // The border colour follows the recording state, so repaint even when the
+    // input mode itself did not change.
+    update();
 }
 
 void ScreenRecordingAreaWindow::setManualCameraActive(bool active) {

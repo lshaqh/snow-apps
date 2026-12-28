@@ -158,6 +158,9 @@ class ScreenshotController : public QObject {
     void captureAndStartScreenRecording();
     void startOrStopScreenRecordingAndCopy();
     void openScreenRecordingFolder();
+    // Global shortcut entry point: toggles the manual camera framing of the
+    // active recording session, and does nothing when no recording is running.
+    void toggleManualCameraZoom();
     void editHistoryRecord(const QString& recordId);
     void pinDirectCapture(const QImage& image, const QRect& logicalBounds);
     void pinHistoryRecord(const QString& recordId);

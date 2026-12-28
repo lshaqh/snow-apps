@@ -44,6 +44,7 @@ class RecordingRenderDialog final : public QObject {
     QLabel* details = nullptr;
     adqt::widgets::AdProgress* progress = nullptr;
     adqt::widgets::AdButton* cancelButton = nullptr;
+    adqt::widgets::AdButton* minimizeButton = nullptr;
     adqt::widgets::AdButton* retryButton = nullptr;
     adqt::widgets::AdButton* keepButton = nullptr;
     adqt::widgets::AdButton* discardButton = nullptr;

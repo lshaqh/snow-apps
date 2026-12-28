@@ -1522,6 +1522,12 @@ void AdModal::present() {
 #endif
 }
 
+void AdModal::minimizeWindow() {
+  if (overlay_ && usesWindowSurface()) {
+    overlay_->showMinimized();
+  }
+}
+
 void AdModal::presentWithoutActivating() {
   if (!open_) {
     result_ = DialogCode::Rejected;
