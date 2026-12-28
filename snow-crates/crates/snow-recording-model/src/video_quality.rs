@@ -3,14 +3,14 @@ use crate::VideoEncodeConfig;
 /// Convert a user-facing quality slider (0..=100) into an H.264 CRF target.
 /// Higher quality means lower CRF and larger output bitrate.
 ///
-/// The upper half of the slider is deliberately generous: screen recordings are
-/// mostly sharp text and UI edges, so a "high quality" selection has to land on
-/// CRF values that keep them crisp (90% -> CRF 12, 100% -> CRF 8) instead of the
-/// mid-20s that make small text look soft when compared with other recorders.
+/// Calibrated on the same linear ladder Bandicam-style recorders expose for their
+/// quality percentage (100 -> 10, 80 -> 18, 50 -> 30, 10 -> 46). Recording runs in
+/// constant-quality mode, so a mostly static desktop only spends bits where the
+/// picture actually changes instead of filling a fixed bitrate budget, while
+/// moving text and UI edges still get the low quantizers that keep them crisp.
 pub fn quality_to_h264_crf(quality: u8) -> u8 {
-    let q = quality.min(100) as f64 / 100.0;
-    let curved = q.powf(1.10);
-    (40.0 - 32.0 * curved).round().clamp(8.0, 35.0) as u8
+    let q = f64::from(quality.min(100));
+    (50.0 - 0.40 * q).round().clamp(10.0, 46.0) as u8
 }
 
 pub fn smart_quality_bitrate_kbps(
@@ -27,8 +27,11 @@ pub fn smart_quality_bitrate_kbps(
     let q_curve = q.powf(1.35);
 
     // 1080p30 reference ladder roughly aligned with mainstream screen recorders:
-    // q=20 ~7 Mbps, q=50 ~14 Mbps, q=80 ~23 Mbps, q=100 ~30 Mbps.
-    let base_1080p30_kbps = 4_000.0 + 26_000.0 * q_curve;
+    // q=20 ~5 Mbps, q=50 ~9 Mbps, q=80 ~14 Mbps, q=100 ~18 Mbps.
+    // This is a ceiling for hardware VBR paths and constrained CRF, not the
+    // recording target: quality mode only spends bits on frames that change, so
+    // screen recordings normally stay far below it.
+    let base_1080p30_kbps = 3_500.0 + 14_500.0 * q_curve;
     let pixels = w * h;
     let pixel_scale = (pixels / (1920.0 * 1080.0)).powf(0.92);
     let fps_scale = (f / 30.0).powf(0.85);

@@ -568,7 +568,10 @@ pub(crate) fn apply_hardware_encoder_options(
             options.set("bf", "3");
             return true;
         }
-        options.set("tune", "ull");
+        // Recording writes to a local file, not a livestream: the high-quality
+        // tuning keeps the same constant-QP quality mode (Bandicam-style CQP)
+        // without the ultralow-latency preset's compression penalty.
+        options.set("tune", "hq");
         options.set("rc", "constqp");
         options.set("qp", &qp);
         options.set("rc-lookahead", "0");
@@ -602,10 +605,12 @@ pub(crate) fn apply_hardware_encoder_options(
     if name.contains("amf") {
         options.set(
             "usage",
-            if offline {
-                "transcoding"
-            } else {
+            if purpose == VideoEncoderPurpose::RecordingSource {
                 "ultralowlatency"
+            } else {
+                // Transcoding usage is the higher-compression profile; recording to
+                // disk can afford it just like an offline export.
+                "transcoding"
             },
         );
         options.set(
