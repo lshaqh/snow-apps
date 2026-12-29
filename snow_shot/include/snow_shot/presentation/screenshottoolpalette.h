@@ -139,7 +139,12 @@ class ScreenshotToolPalette final : public QWidget,
         [[nodiscard]] bool allows(RecordingCommand command, bool trimming, bool trimBusy) const {
             if (command == RecordingCommand::Close || command == RecordingCommand::OpenFolder)
                 return true;
-            if (busy() || trimBusy)
+            if (busy())
+                return false;
+            // A background clip export keeps the preview session attached, but it must
+            // not lock the toolbar: starting a new take or leaving the preview (which
+            // detaches the export) stays available while it finishes.
+            if (trimBusy && command != RecordingCommand::Trim && command != RecordingCommand::Start)
                 return false;
             switch (command) {
             case RecordingCommand::Start:

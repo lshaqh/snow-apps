@@ -74,19 +74,6 @@ RecordingTrimToolbar::RecordingTrimToolbar(QWidget* parent, QWidget* recordingAr
         if (closeRequested)
             closeRequested();
     });
-    // Lets the preview drop out of the way without leaving the trim session.
-    m_minimize = new adqt::widgets::AdButton(this);
-    m_minimize->setObjectName(QStringLiteral("screenRecordingTrimMinimize"));
-    m_minimize->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
-    m_minimize->setShape(adqt::widgets::AdButton::Shape::Rounded);
-    m_minimize->setFocusPolicy(Qt::StrongFocus);
-    m_minimize->setReferenceIconSize({IconSize, IconSize});
-    m_minimize->setCursor(Qt::PointingHandCursor);
-    m_minimize->setIconRef(adqt::icons::antd::outlined::Minus());
-    connect(m_minimize, &adqt::widgets::AdButton::clicked, this, [this] {
-        if (minimizeRequested)
-            minimizeRequested();
-    });
     m_replay = new adqt::widgets::AdButton(this);
     m_replay->setObjectName(QStringLiteral("screenRecordingReplay"));
     m_replay->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
@@ -231,7 +218,8 @@ void RecordingTrimToolbar::setExportFormat(const QString& format, bool canChoose
                                snow_shot::presentation::RecordingMedia::Animation;
     if (!supportsAudio)
         m_volumePopover->hide();
-    m_volume->setEnabled(supportsAudio);
+    m_volumeAvailable = supportsAudio;
+    m_volume->setEnabled(supportsAudio && !m_exportBusy);
     setFixedSize(sizeHint());
     layoutHandles();
 }
@@ -245,10 +233,9 @@ void RecordingTrimToolbar::updateVolumeText() {
         trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "%1%")).arg(m_volumePercent));
 }
 QSize RecordingTrimToolbar::sizeHint() const {
-    // 480 is the original width for replay/play pause/speed/volume; the close,
-    // minimize and loop buttons add one control slot each, so the trim track
-    // keeps its length.
-    constexpr int ExtraControlWidth = 3 * (ControlSize + TrackGap);
+    // 480 is the original width for replay/play pause/speed/volume; the close and
+    // loop buttons add one control slot each, so the trim track keeps its length.
+    constexpr int ExtraControlWidth = 2 * (ControlSize + TrackGap);
     return {qRound((480 + ExtraControlWidth + formatControlsWidth()) * m_scale),
             qRound(PanelHeight * m_scale)};
 }
@@ -256,7 +243,6 @@ void RecordingTrimToolbar::commitControlScale(const adqt::widgets::AdControlScal
     m_scale = context.logicalScale;
     setPanelScale(m_scale);
     m_close->commitControlScale(context);
-    m_minimize->commitControlScale(context);
     m_replay->commitControlScale(context);
     m_playPause->commitControlScale(context);
     m_loop->commitControlScale(context);
@@ -308,8 +294,27 @@ void RecordingTrimToolbar::setPlaying(bool playing) {
     updatePlaybackControl();
 }
 void RecordingTrimToolbar::setPlaybackAvailable(bool available) {
-    m_playPause->setEnabled(available);
-    m_loop->setEnabled(available);
+    m_playbackAvailable = available;
+    m_playPause->setEnabled(available && !m_exportBusy);
+    m_loop->setEnabled(available && !m_exportBusy);
+}
+void RecordingTrimToolbar::setExportBusy(bool busy) {
+    if (m_exportBusy == busy)
+        return;
+    m_exportBusy = busy;
+    // Only the close control follows the export: the preview can be dismissed (and a
+    // new take started) while the clip keeps exporting in its own progress window.
+    for (auto* control : {static_cast<QWidget*>(m_replay), static_cast<QWidget*>(m_playPause),
+                          static_cast<QWidget*>(m_loop), static_cast<QWidget*>(m_speed),
+                          static_cast<QWidget*>(m_format), static_cast<QWidget*>(m_volume),
+                          static_cast<QWidget*>(m_first), static_cast<QWidget*>(m_end)}) {
+        control->setEnabled(!busy);
+    }
+    if (!busy) {
+        m_playPause->setEnabled(m_playbackAvailable);
+        m_loop->setEnabled(m_playbackAvailable);
+        m_volume->setEnabled(m_volumeAvailable);
+    }
 }
 void RecordingTrimToolbar::setLoopEnabled(bool enabled) {
     m_loopEnabled = enabled;
@@ -335,20 +340,6 @@ void RecordingTrimToolbar::updateLoopControl() {
         trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Loop playback")));
     m_loop->setAccessibleDescription(m_loop->toolTip());
 }
-void RecordingTrimToolbar::setPreviewMinimized(bool minimized) {
-    m_previewMinimized = minimized;
-    updateMinimizeControl();
-}
-void RecordingTrimToolbar::updateMinimizeControl() {
-    m_minimize->setIconRef(m_previewMinimized ? adqt::icons::antd::outlined::Expand()
-                                              : adqt::icons::antd::outlined::Minus());
-    m_minimize->setToolTip(
-        trimText(m_previewMinimized ? QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Restore preview")
-                                    : QT_TRANSLATE_NOOP("RecordingTrimToolbar",
-                                                        "Minimize preview")));
-    m_minimize->setAccessibleName(m_minimize->toolTip());
-    m_minimize->setAccessibleDescription(m_minimize->toolTip());
-}
 void RecordingTrimToolbar::updatePlaybackControl() {
     m_playPause->setIconRef(m_playing ? adqt::icons::antd::outlined::PauseCircle()
                                       : adqt::icons::antd::outlined::PlayCircle());
@@ -358,8 +349,8 @@ void RecordingTrimToolbar::updatePlaybackControl() {
     m_playPause->setAccessibleName(m_playPause->toolTip());
 }
 QRectF RecordingTrimToolbar::trackRect() const {
-    const qreal left = HorizontalMargin + formatControlsWidth() + 6 * ControlSize + SpeedWidth +
-                       7 * TrackGap + HandleWidth;
+    const qreal left = HorizontalMargin + formatControlsWidth() + 5 * ControlSize + SpeedWidth +
+                       6 * TrackGap + HandleWidth;
     const qreal right = HorizontalMargin + HandleWidth;
     return {left, (height() / m_scale - RailHeight) / 2.0, width() / m_scale - left - right,
             RailHeight};
@@ -400,7 +391,6 @@ void RecordingTrimToolbar::layoutHandles() {
         x += width + TrackGap;
     };
     place(m_close, ControlSize);
-    place(m_minimize, ControlSize);
     place(m_replay, ControlSize);
     place(m_playPause, ControlSize);
     place(m_loop, ControlSize);
@@ -426,7 +416,6 @@ void RecordingTrimToolbar::retranslate() {
     m_close->setToolTip(trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Close preview")));
     m_close->setAccessibleName(m_close->toolTip());
     m_close->setAccessibleDescription(m_close->toolTip());
-    updateMinimizeControl();
     updateVolumeText();
     const QSignalBlocker formatBlock(m_format);
     QVector<adqt::widgets::AdSelect::Option> formats;

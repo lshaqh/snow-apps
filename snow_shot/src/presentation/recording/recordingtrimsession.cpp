@@ -76,20 +76,6 @@ RecordingTrimSession::RecordingTrimSession(ScreenRecordingAreaWindow* area,
         if (closeRequested)
             closeRequested();
     };
-    // The preview may be minimized so the desktop behind it stays usable; the
-    // trim toolbar stays visible and offers the restore action.
-    m_panel->minimizeRequested = [this] {
-        if (!m_area || m_detached)
-            return;
-        const bool minimize = !m_area->isMinimized();
-        if (minimize) {
-            m_area->showMinimized();
-        } else {
-            m_area->showNormal();
-            m_area->raise();
-        }
-        m_panel->setPreviewMinimized(minimize);
-    };
     m_panel->loopChanged = [this](bool enabled) { setLoopEnabled(enabled); };
     m_panel->seekRequested = [this](int frame) { seek(frame, false); };
     m_panel->rangeChanged = [this](int first, int end, int preview) {
@@ -827,7 +813,12 @@ void RecordingTrimSession::detach() {
         m_toolbar->palette()->setRecordingTrimPanel(nullptr, false);
     if (m_panel)
         m_panel->deleteLater();
-    if (m_dialog) {
+    // A running export keeps its standalone progress window after the preview is
+    // closed: the window is no longer tied to the recording area and closes
+    // itself when finishExport() completes the background export.
+    const bool exportInFlight =
+        m_export != nullptr || m_publication != nullptr || m_publishFuture.valid();
+    if (m_dialog && !exportInFlight) {
         delete m_dialog;
         m_dialog = nullptr;
     }

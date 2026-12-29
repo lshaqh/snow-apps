@@ -1979,7 +1979,11 @@ struct ScreenRecordingController::Impl {
     }
 
     bool exitTrim() {
-        if (!trimSession || !trimSession->ready() || !uiSession)
+        // Leaving the preview never waits for the clip: while an export is still
+        // running the session is only detached from the recording area and toolbar,
+        // its progress window keeps completing the export in the background, and the
+        // region selection (plus a new take) is available again immediately.
+        if (!trimSession || !uiSession)
             return false;
         resetTrim();
         automationRevision = snow_shot::presentation::nextAutomationRevision();

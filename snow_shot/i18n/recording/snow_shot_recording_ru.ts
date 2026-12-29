@@ -238,14 +238,6 @@
             <translation>Закрыть предпросмотр</translation>
         </message>
         <message>
-            <source>Minimize preview</source>
-            <translation>Свернуть предпросмотр</translation>
-        </message>
-        <message>
-            <source>Restore preview</source>
-            <translation>Развернуть предпросмотр</translation>
-        </message>
-        <message>
             <source>Export format</source>
             <translation>Формат экспорта</translation>
         </message>

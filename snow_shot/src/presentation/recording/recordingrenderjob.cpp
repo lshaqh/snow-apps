@@ -424,6 +424,9 @@ void RecordingRenderJob::detachWindowOwner() {
     const bool reopen = s.modal->isOpen();
     s.modal->close();
     snow_shot::presentation::modal_window::detach(*s.modal);
+    // Keep the transparent progress window out of the user's way while the render
+    // finishes: it must not block the recording window, the toolbar or a new take.
+    s.modal->setWindowModality(Qt::NonModal);
     // Rendering keeps running while the progress window is minimized, so it must
     // not be pinned above every other window once the preview has been released.
     s.modal->setWindowAlwaysOnTop(false);

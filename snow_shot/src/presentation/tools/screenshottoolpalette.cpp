@@ -9,6 +9,7 @@
 #include "snow_shot/translation/translationlanguagecatalog.h"
 #include "snow_shot/presentation/components/translationserviceoptions.h"
 #include "../recording/recordingaudiogainpopover.h"
+#include "../recording/recordingtrimtoolbar.h"
 #include "snow_shot/presentation/shortcutdisplaytext.h"
 
 #include "snow_shot/app/editionfeatures.h"
@@ -11702,7 +11703,14 @@ void ScreenshotToolPalette::updateRecordingControls() {
         m_recordSaveButton->setEnabled(allowed(RecordingCommand::Save));
     }
     if (m_recordTrimPanel) {
-        m_recordTrimPanel->setEnabled(!m_recordTrimBusy);
+        // A background export only locks the trim controls, not the whole panel: its
+        // close control stays usable so the preview can be dismissed (the export keeps
+        // running in its own progress window) and a new take started right away.
+        if (auto* trimToolbar = dynamic_cast<RecordingTrimToolbar*>(m_recordTrimPanel.data())) {
+            trimToolbar->setExportBusy(m_recordTrimBusy);
+        } else {
+            m_recordTrimPanel->setEnabled(!m_recordTrimBusy);
+        }
         for (auto* button : m_mainPanel->findChildren<adqt::widgets::AdButton*>()) {
             const bool groupTrigger =
                 std::any_of(m_actionToolGroups.cbegin(), m_actionToolGroups.cend(),

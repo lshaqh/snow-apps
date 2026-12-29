@@ -24,8 +24,11 @@ RecordingRenderDialog::RecordingRenderDialog(QObject* parent, QScreen* screen,
     // Rendering runs asynchronously in the native task, so the progress window is
     // detached from the (always-on-top) recording preview and made a regular
     // taskbar window: it can be minimized while the export keeps running instead
-    // of covering the desktop until it finishes.
+    // of covering the desktop until it finishes. It is also non-modal so the
+    // recording window, its toolbar and a new recording stay usable while a
+    // background export is in flight.
     snow_shot::presentation::modal_window::detach(*modal);
+    modal->setWindowModality(Qt::NonModal);
     modal->setWindowTaskbarVisible(true);
     modal->setWindowMinimizeButtonVisible(true);
     modal->setWindowAlwaysOnTop(false);

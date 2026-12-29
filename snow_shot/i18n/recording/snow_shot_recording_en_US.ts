@@ -238,14 +238,6 @@
             <translation>Close preview</translation>
         </message>
         <message>
-            <source>Minimize preview</source>
-            <translation>Minimize preview</translation>
-        </message>
-        <message>
-            <source>Restore preview</source>
-            <translation>Restore preview</translation>
-        </message>
-        <message>
             <source>Export format</source>
             <translation>Export format</translation>
         </message>

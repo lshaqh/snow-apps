@@ -238,14 +238,6 @@
             <translation>關閉預覽</translation>
         </message>
         <message>
-            <source>Minimize preview</source>
-            <translation>最小化預覽</translation>
-        </message>
-        <message>
-            <source>Restore preview</source>
-            <translation>還原預覽</translation>
-        </message>
-        <message>
             <source>Export format</source>
             <translation>匯出格式</translation>
         </message>
