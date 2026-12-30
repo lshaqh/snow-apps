@@ -2231,7 +2231,7 @@ void builtInCatalogIsCompleteAndValid() {
     require(recordingInteraction != nullptr && recordingAutoExit != nullptr &&
                 recordingPage->sections.constLast().id == recordingInteraction->id &&
                 recordingInteraction->title.translated() == QStringLiteral("Interaction") &&
-                recordingInteraction->items.size() == 5 &&
+                recordingInteraction->items.size() >= 5 &&
                 recordingInteraction->reset ==
                     settings::SettingsSectionReset::ScreenRecordingInteraction &&
                 recordingAutoExit->title.translated() ==
@@ -2242,8 +2242,25 @@ void builtInCatalogIsCompleteAndValid() {
                     settings::SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds &&
                 settings::builtInSettingsRegistry()
                         .fieldsForReset(settings::SettingsSectionReset::ScreenRecordingInteraction)
-                        .size() == 5,
+                        .size() == recordingInteraction->items.size(),
             "recording Interaction must follow Action Toolbar with its own auto-exit reset scope");
+    const auto* recordingSpotlight = catalog.item(
+        {QStringLiteral("screen-recording"), QStringLiteral("screen-recording-interaction"),
+         QStringLiteral("screen-recording.spotlight")});
+    const auto* recordingSpotlightRadius = catalog.item(
+        {QStringLiteral("screen-recording"), QStringLiteral("screen-recording-interaction"),
+         QStringLiteral("screen-recording.spotlight-radius")});
+    require(recordingSpotlight != nullptr && recordingSpotlightRadius != nullptr &&
+                recordingSpotlight->configurationKey ==
+                    QStringLiteral("screen_recording/spotlight_enabled") &&
+                std::get<settings::SettingsSwitchDefinition>(recordingSpotlight->payload).binding ==
+                    settings::SettingsSwitchBinding::ScreenRecordingSpotlight &&
+                recordingSpotlightRadius->configurationKey ==
+                    QStringLiteral("screen_recording/spotlight_radius") &&
+                std::get<settings::SettingsSliderDefinition>(recordingSpotlightRadius->payload)
+                        .binding ==
+                    settings::SettingsSliderBinding::ScreenRecordingSpotlightRadius,
+            "recording Interaction must expose the spotlight switch and radius slider");
     require(recordingAutoHide != nullptr &&
                 recordingInteraction->items.constFirst().id == recordingAutoHide->id &&
                 recordingInteraction->items.at(1).id == recordingAutoExit->id &&

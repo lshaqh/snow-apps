@@ -2653,6 +2653,29 @@ SettingsItemDefinition screenRecordingAutoZoomSensitivityItem() {
          {QStringLiteral("2"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "High"))}});
 }
 
+SettingsItemDefinition screenRecordingSpotlightItem() {
+    return switchItem(QStringLiteral("screen-recording.spotlight"),
+                      QT_TRANSLATE_NOOP("SettingsCatalog", "Recording spotlight"),
+                      QT_TRANSLATE_NOOP(
+                          "SettingsCatalog",
+                          "Keep a mouse-following bright circle and dim the surrounding area in "
+                          "recorded videos; requires Show cursor to be enabled"),
+                      QStringLiteral("screen_recording/spotlight_enabled"),
+                      SettingsSwitchBinding::ScreenRecordingSpotlight);
+}
+
+SettingsItemDefinition screenRecordingSpotlightRadiusItem() {
+    return {QStringLiteral("screen-recording.spotlight-radius"),
+            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Spotlight radius")),
+            settingsText(QT_TRANSLATE_NOOP(
+                "SettingsCatalog",
+                "Set the radius of the bright area following the mouse in recorded videos")),
+            {},
+            QStringLiteral("screen_recording/spotlight_radius"),
+            SettingsSliderDefinition{SettingsSliderBinding::ScreenRecordingSpotlightRadius,
+                                     settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "px"))}};
+}
+
 SettingsItemDefinition screenRecordingManualCameraZoomItem() {
     return switchItem(
         QStringLiteral("screen-recording.manual-camera-zoom"),
@@ -4922,6 +4945,8 @@ constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingInt
     {screenRecordingAutoZoomItem},
     {screenRecordingAutoZoomIntensityItem},
     {screenRecordingAutoZoomSensitivityItem},
+    {screenRecordingSpotlightItem},
+    {screenRecordingSpotlightRadiusItem},
     {screenRecordingManualCameraZoomItem},
 };
 
@@ -7044,6 +7069,9 @@ QStringList SettingsCatalog::validationErrors() const {
                     case SettingsSwitchBinding::ScreenRecordingAutoZoom:
                         expectedKey = QStringLiteral("screen_recording/auto_zoom");
                         break;
+                    case SettingsSwitchBinding::ScreenRecordingSpotlight:
+                        expectedKey = QStringLiteral("screen_recording/spotlight_enabled");
+                        break;
                     case SettingsSwitchBinding::ScreenRecordingManualCameraZoom:
                         expectedKey = QStringLiteral("screen_recording/manual_camera_zoom");
                         break;
@@ -7324,6 +7352,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSliderBinding::ScreenRecordingVideoQuality:
                         expectedKey = QStringLiteral("screen_recording/video_quality");
+                        break;
+                    case SettingsSliderBinding::ScreenRecordingSpotlightRadius:
+                        expectedKey = QStringLiteral("screen_recording/spotlight_radius");
                         break;
                     case SettingsSliderBinding::SkinOpacity:
                         expectedKey = QStringLiteral("interface/skin_opacity");

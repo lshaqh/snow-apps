@@ -1141,6 +1141,8 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
         return storage::RecordingSettings().previewEffectsWhileRecording();
     case SettingsSwitchBinding::ScreenRecordingAutoZoom:
         return storage::RecordingSettings().autoZoom();
+    case SettingsSwitchBinding::ScreenRecordingSpotlight:
+        return storage::RecordingSettings().spotlightEnabled();
     case SettingsSwitchBinding::ScreenRecordingManualCameraZoom:
         return storage::RecordingSettings().manualCameraZoom();
     case SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds:
@@ -1540,6 +1542,9 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     if (binding == SettingsSwitchBinding::ScreenRecordingPreviewEffectsWhileRecording) {
         return storage::RecordingSettings().setPreviewEffectsWhileRecording(value);
     }
+    if (binding == SettingsSwitchBinding::ScreenRecordingSpotlight) {
+        return storage::RecordingSettings().setSpotlightEnabled(value);
+    }
     // Auto camera zoom and manual camera zoom are mutually exclusive: enabling one
     // turns the other off so the recording always has a single camera behavior.
     if (binding == SettingsSwitchBinding::ScreenRecordingAutoZoom) {
@@ -1880,6 +1885,8 @@ int BuiltInSettingsBackend::sliderValue(SettingsSliderBinding binding) const {
         return storage::ScreenshotSettings().imageQuality();
     case SettingsSliderBinding::ScreenRecordingVideoQuality:
         return storage::RecordingSettings().videoQuality();
+    case SettingsSliderBinding::ScreenRecordingSpotlightRadius:
+        return storage::RecordingSettings().spotlightRadius();
     case SettingsSliderBinding::PinBorderWidth:
         return storage::PinToScreenSettings().borderWidth();
     case SettingsSliderBinding::PinMouseWheelOpacityStep:
@@ -1908,6 +1915,8 @@ bool BuiltInSettingsBackend::applySliderValue(SettingsSliderBinding binding, int
         return storage::ScreenshotSettings().setImageQuality(value);
     case SettingsSliderBinding::ScreenRecordingVideoQuality:
         return storage::RecordingSettings().setVideoQuality(value);
+    case SettingsSliderBinding::ScreenRecordingSpotlightRadius:
+        return storage::RecordingSettings().setSpotlightRadius(value);
     case SettingsSliderBinding::PinBorderWidth:
         return storage::PinToScreenSettings().setBorderWidth(value);
     case SettingsSliderBinding::PinMouseWheelOpacityStep:

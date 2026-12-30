@@ -912,6 +912,7 @@ constexpr ConfigurationIntegerRange kSchemaRange25{CaptureHistoryPolicy::Minimum
                                                    CaptureHistoryPolicy::MaximumEntries, 1};
 constexpr ConfigurationIntegerRange kSchemaRange26{CaptureHistoryPolicy::MinimumDiskMiB,
                                                    CaptureHistoryPolicy::MaximumDiskMiB, 1};
+constexpr ConfigurationIntegerRange kSchemaRange27{48, 720, 1};
 
 constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
     {u"screenshot/stroke_color_presets", stringsDefault(kSchemaStrings0),
@@ -1227,7 +1228,7 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
     {u"screen_recording/spotlight_enabled", booleanDefault(false),
      ConfigurationValueKind::Boolean},
     {u"screen_recording/spotlight_radius", integerDefault(180),
-     ConfigurationValueKind::Integer},
+     ConfigurationValueKind::Integer, &kSchemaRange27},
     {u"screen_recording/separate_audio_tracks", booleanDefault(false),
      ConfigurationValueKind::Boolean},
     {u"screen_recording/clarity", stringDefault(u"1080p"), ConfigurationValueKind::String, nullptr,

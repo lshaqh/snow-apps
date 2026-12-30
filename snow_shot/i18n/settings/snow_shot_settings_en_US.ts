@@ -1746,12 +1746,28 @@
             <translation>Far</translation>
         </message>
         <message>
+            <source>Keep a mouse-following bright circle and dim the surrounding area in recorded videos; requires Show cursor to be enabled</source>
+            <translation>Keep a mouse-following bright circle and dim the surrounding area in recorded videos; requires Show cursor to be enabled</translation>
+        </message>
+        <message>
             <source>Manual camera zoom</source>
             <translation>Manual camera zoom</translation>
         </message>
         <message>
             <source>Near</source>
             <translation>Near</translation>
+        </message>
+        <message>
+            <source>Recording spotlight</source>
+            <translation>Recording spotlight</translation>
+        </message>
+        <message>
+            <source>Set the radius of the bright area following the mouse in recorded videos</source>
+            <translation>Set the radius of the bright area following the mouse in recorded videos</translation>
+        </message>
+        <message>
+            <source>Spotlight radius</source>
+            <translation>Spotlight radius</translation>
         </message>
         <message>
             <source>Standard</source>

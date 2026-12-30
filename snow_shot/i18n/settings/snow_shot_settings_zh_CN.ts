@@ -1746,12 +1746,28 @@
             <translation>远</translation>
         </message>
         <message>
+            <source>Keep a mouse-following bright circle and dim the surrounding area in recorded videos; requires Show cursor to be enabled</source>
+            <translation>录制视频时保持鼠标周围明亮、外围平滑压暗；需开启「显示光标」</translation>
+        </message>
+        <message>
             <source>Manual camera zoom</source>
             <translation>手动云镜</translation>
         </message>
         <message>
             <source>Near</source>
             <translation>近</translation>
+        </message>
+        <message>
+            <source>Recording spotlight</source>
+            <translation>录屏聚光灯</translation>
+        </message>
+        <message>
+            <source>Set the radius of the bright area following the mouse in recorded videos</source>
+            <translation>设置录制视频中跟随鼠标的明亮区域半径</translation>
+        </message>
+        <message>
+            <source>Spotlight radius</source>
+            <translation>聚光灯半径</translation>
         </message>
         <message>
             <source>Standard</source>

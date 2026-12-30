@@ -1746,12 +1746,28 @@
             <translation>Далеко</translation>
         </message>
         <message>
+            <source>Keep a mouse-following bright circle and dim the surrounding area in recorded videos; requires Show cursor to be enabled</source>
+            <translation>Во время записи оставляет область вокруг курсора яркой и плавно затемняет остальной кадр; требуется включить «Показывать курсор»</translation>
+        </message>
+        <message>
             <source>Manual camera zoom</source>
             <translation>Ручное масштабирование камеры</translation>
         </message>
         <message>
             <source>Near</source>
             <translation>Близко</translation>
+        </message>
+        <message>
+            <source>Recording spotlight</source>
+            <translation>Подсветка при записи</translation>
+        </message>
+        <message>
+            <source>Set the radius of the bright area following the mouse in recorded videos</source>
+            <translation>Задаёт радиус светлого участка вокруг курсора в записанном видео</translation>
+        </message>
+        <message>
+            <source>Spotlight radius</source>
+            <translation>Радиус подсветки</translation>
         </message>
         <message>
             <source>Standard</source>
