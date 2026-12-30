@@ -1722,8 +1722,8 @@
     <context>
         <name>SettingsCatalog</name>
         <message>
-            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</source>
-            <translation>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</translation>
+            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press (default Ctrl+`, configurable in Global shortcuts / Screen recording)</source>
+            <translation>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press (default Ctrl+`, configurable in Global shortcuts / Screen recording)</translation>
         </message>
                 <message>
             <source>Camera zoom intensity</source>

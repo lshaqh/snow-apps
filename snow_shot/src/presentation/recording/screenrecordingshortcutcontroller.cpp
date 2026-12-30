@@ -52,20 +52,15 @@ ScreenRecordingShortcutController::ScreenRecordingShortcutController(
     for (auto action = recordingShortcuts.cbegin(); action != recordingShortcuts.cend(); ++action) {
         const bool areaHistory = action.key() == QStringLiteral("previous_recording_area") ||
                                  action.key() == QStringLiteral("next_recording_area");
-        const bool manualCamera = action.key() == QStringLiteral("toggle_manual_camera_zoom");
         ShortcutManager::Binding binding;
         binding.id = QStringLiteral("recording.control.") + action.key();
         if (action.key() == QStringLiteral("end_recording")) {
             binding.activationTrigger = ShortcutManager::Binding::ActivationTrigger::Release;
         }
         binding.priority = ShortcutManager::StandardPriority::WindowCommand;
-        binding.canActivate = [this, actionId = action.key(), areaHistory,
-                               manualCamera](const auto& context) {
+        binding.canActivate = [this, actionId = action.key(), areaHistory](const auto& context) {
             if (!canActivate(context))
                 return false;
-            if (manualCamera) {
-                return m_canToggleManualCameraZoom && m_canToggleManualCameraZoom();
-            }
             if (areaHistory) {
                 return m_area->canRestoreRecordingRegion() &&
                        m_toolbar->palette()->recordingExportSettingsVisible() &&
@@ -73,13 +68,7 @@ ScreenRecordingShortcutController::ScreenRecordingShortcutController(
             }
             return m_toolbar->palette()->canActivateRecordingShortcut(actionId);
         };
-        binding.activate = [this, actionId = action.key(), areaHistory,
-                            manualCamera](const auto&) {
-            if (manualCamera) {
-                if (m_toggleManualCameraZoom)
-                    m_toggleManualCameraZoom();
-                return true;
-            }
+        binding.activate = [this, actionId = action.key(), areaHistory](const auto&) {
             if (areaHistory) {
                 if (m_navigateAreaHistory)
                     m_navigateAreaHistory(actionId == QStringLiteral("previous_recording_area"));
@@ -112,12 +101,6 @@ void ScreenRecordingShortcutController::setAreaHistoryActions(std::function<bool
                                                               std::function<void(bool)> navigate) {
     m_canNavigateAreaHistory = std::move(canNavigate);
     m_navigateAreaHistory = std::move(navigate);
-}
-
-void ScreenRecordingShortcutController::setManualCameraZoomActions(
-    std::function<bool()> canToggle, std::function<void()> toggle) {
-    m_canToggleManualCameraZoom = std::move(canToggle);
-    m_toggleManualCameraZoom = std::move(toggle);
 }
 
 bool ScreenRecordingShortcutController::canActivate(

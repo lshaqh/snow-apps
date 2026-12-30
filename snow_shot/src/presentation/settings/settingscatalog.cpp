@@ -270,7 +270,8 @@ SettingsItemDefinition toggleManualCameraZoomItem() {
         QT_TRANSLATE_NOOP(
             "SettingsCatalog",
             "Allow a configurable shortcut to zoom in on the pointer while recording and restore "
-            "the view on the next press"),
+            "the view on the next press (default Ctrl+`, configurable in Global shortcuts / Screen "
+            "recording)"),
         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Manual camera zoom"))},
         GlobalShortcutAction::ToggleManualCameraZoom, []() { return outlined_icons::Expand(); });
     // Only meaningful while a recording is running, so keep it out of the tray menu.
@@ -2683,7 +2684,8 @@ SettingsItemDefinition screenRecordingManualCameraZoomItem() {
         QT_TRANSLATE_NOOP(
             "SettingsCatalog",
             "Allow a configurable shortcut to zoom in on the pointer while recording and restore "
-            "the view on the next press"),
+            "the view on the next press (default Ctrl+`, configurable in Global shortcuts / Screen "
+            "recording)"),
         QStringLiteral("screen_recording/manual_camera_zoom"),
         SettingsSwitchBinding::ScreenRecordingManualCameraZoom);
 }
@@ -3227,10 +3229,6 @@ QVector<SettingsItemDefinition> screenRecordingShortcutItems() {
                           QStringLiteral("next_recording_area"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Next recording area"),
                           []() { return outlined_icons::Right(); }),
-        localShortcutItem(SettingsLocalShortcutScope::ScreenRecording,
-                          QStringLiteral("toggle_manual_camera_zoom"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle manual camera zoom"),
-                          []() { return outlined_icons::Expand(); }),
     };
 }
 

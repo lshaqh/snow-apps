@@ -1722,8 +1722,8 @@
     <context>
         <name>SettingsCatalog</name>
         <message>
-            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</source>
-            <translation>Настраиваемая клавиша во время записи приближает кадр к курсору, а повторное нажатие возвращает исходный масштаб</translation>
+            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press (default Ctrl+`, configurable in Global shortcuts / Screen recording)</source>
+            <translation>Настраиваемая клавиша (по умолчанию Ctrl+`) приближает кадр к курсору во время записи, повторное нажатие восстанавливает масштаб; задать её можно в разделе глобальных горячих клавиш для записи экрана</translation>
         </message>
                 <message>
             <source>Camera zoom intensity</source>

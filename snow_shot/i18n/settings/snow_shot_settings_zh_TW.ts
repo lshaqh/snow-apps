@@ -1722,8 +1722,8 @@
     <context>
         <name>SettingsCatalog</name>
         <message>
-            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press</source>
-            <translation>錄製中可透過自訂快捷鍵放大並跟隨滑鼠，再按一次恢復原畫面；放大時錄製視窗邊框會變色提示</translation>
+            <source>Allow a configurable shortcut to zoom in on the pointer while recording and restore the view on the next press (default Ctrl+`, configurable in Global shortcuts / Screen recording)</source>
+            <translation>錄製中按快速鍵（預設 Ctrl+反引號鍵）放大並跟隨滑鼠，再按一次恢復原畫面；放大時錄製視窗邊框會變色提示。快速鍵可在「全域快速鍵 / 螢幕錄製」中修改</translation>
         </message>
                 <message>
             <source>Camera zoom intensity</source>
@@ -1751,7 +1751,7 @@
         </message>
         <message>
             <source>Manual camera zoom</source>
-            <translation>手動雲鏡</translation>
+            <translation>手動運鏡</translation>
         </message>
         <message>
             <source>Near</source>
@@ -5655,7 +5655,7 @@
         </message>
         <message>
             <source>Toggle manual camera zoom</source>
-            <translation>切換手動雲鏡</translation>
+            <translation>切換手動運鏡</translation>
         </message>
         <message>
             <source>Toggle shortcuts</source>

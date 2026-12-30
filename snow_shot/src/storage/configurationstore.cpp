@@ -354,16 +354,33 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
                 migratedDestroyShortcut = true;
             }
         }
-        // Upgrade the untouched shortcut from the earlier enhanced release;
-        // customized bindings keep their own keys.
+        // Upgrade the untouched shortcut from the earlier enhanced release and
+        // fold the retired local binding into the single global shortcut.
         bool migratedManualCameraShortcut = false;
-        if (entry.key ==
-                QStringLiteral("screen_recording_shortcuts/toggle_manual_camera_zoom") &&
+        if (entry.key == QStringLiteral("global_shortcuts/toggle_manual_camera_zoom") &&
             mutateDocument) {
             const auto previousDefault =
                 ConfigurationSchema::normalize(entry.key, QJsonArray{QStringLiteral("Alt+M")});
             const auto stored = ConfigurationSchema::normalize(entry.key, raw);
-            if (stored.valid && stored.value == previousDefault.value) {
+            const bool globalUntouched =
+                !currentOverlay.contains(entry.key) ||
+                (stored.valid && (stored.value == entry.defaultValue ||
+                                  stored.value == previousDefault.value));
+            bool legacyPresent = false;
+            const QJsonValue legacyRaw = valueAtPath(
+                result.document,
+                QStringLiteral("screen_recording_shortcuts/toggle_manual_camera_zoom"),
+                &legacyPresent);
+            if (legacyPresent && globalUntouched) {
+                const auto legacyStored = ConfigurationSchema::normalize(entry.key, legacyRaw);
+                if (legacyStored.valid && legacyStored.value != previousDefault.value &&
+                    legacyStored.value != raw) {
+                    raw = legacyStored.value;
+                    migratedManualCameraShortcut = true;
+                }
+            }
+            if (!migratedManualCameraShortcut && stored.valid &&
+                stored.value == previousDefault.value) {
                 raw = entry.defaultValue;
                 migratedManualCameraShortcut = true;
             }

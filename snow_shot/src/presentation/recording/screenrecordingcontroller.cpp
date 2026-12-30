@@ -650,9 +650,6 @@ struct ScreenRecordingController::Impl {
         uiSession->shortcuts->setAreaHistoryActions(
             [this] { return canNavigateAreaHistory(); },
             [this](bool previous) { navigateAreaHistory(previous); });
-        uiSession->shortcuts->setManualCameraZoomActions(
-            [this] { return canToggleManualCameraZoom(); },
-            [this] { toggleManualCameraZoom(); });
         SNOW_SHOT_RECORDING_PERF_MILESTONE("open.shortcuts_created");
 
         sessionStatus = ScreenshotToolPalette::RecordingSessionStatus::idle();

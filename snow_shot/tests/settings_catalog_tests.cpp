@@ -1751,7 +1751,7 @@ void builtInCatalogIsCompleteAndValid() {
                                                        QStringLiteral("pin-to-screen-shortcuts"));
     const auto* recordingShortcuts = catalog.section(QStringLiteral("shortcuts-mouse"),
                                                      QStringLiteral("screen-recording-shortcuts"));
-    require(recordingShortcuts != nullptr && recordingShortcuts->items.size() == 7 &&
+    require(recordingShortcuts != nullptr && recordingShortcuts->items.size() == 6 &&
                 recordingShortcuts->reset ==
                     settings::SettingsSectionReset::ScreenRecordingShortcuts,
             "recording shortcuts must expose a resettable settings section");
@@ -1760,8 +1760,7 @@ void builtInCatalogIsCompleteAndValid() {
                                           QStringLiteral("copy_to_clipboard"),
                                           QStringLiteral("end_recording"),
                                           QStringLiteral("previous_recording_area"),
-                                          QStringLiteral("next_recording_area"),
-                                          QStringLiteral("toggle_manual_camera_zoom")};
+                                          QStringLiteral("next_recording_area")};
     for (qsizetype index = 0; index < recordingActions.size(); ++index) {
         const auto& item = recordingShortcuts->items.at(index);
         require(item.id ==
@@ -2669,6 +2668,9 @@ void globalShortcutActionsHaveStableContracts() {
         {Action::OpenScreenRecordingFolder, "screen-recording",
          "quick.open-screen-recording-folder", "global_shortcuts/open_screen_recording_folder",
          settings::SettingsCommandKind::ExecuteQuickAction},
+        {Action::ToggleManualCameraZoom, "screen-recording", "quick.toggle-manual-camera-zoom",
+         "global_shortcuts/toggle_manual_camera_zoom",
+         settings::SettingsCommandKind::ExecuteQuickAction},
         {Action::OpenPinToScreenManagement, "pin-to-screen", "quick.open-pin-to-screen-management",
          "global_shortcuts/open_pin_to_screen_management",
          settings::SettingsCommandKind::ExecuteQuickAction},
@@ -2720,6 +2722,21 @@ void globalShortcutActionsHaveStableContracts() {
         {Action::PinSelectedFiles, "pin-to-screen", "quick.pin-selected-files",
          "global_shortcuts/pin_selected_files", settings::SettingsCommandKind::ExecuteQuickAction},
     };
+    // A catalog/schema mismatch here used to qFatal inside builtInSettingsRegistry()
+    // when opening the recording settings dialog or resetting a settings section.
+    const auto& fullRegistry = settings::builtInSettingsRegistry();
+    const auto* manualCameraSchema = storage::ConfigurationSchema::entry(
+        QStringLiteral("global_shortcuts/toggle_manual_camera_zoom"));
+    require(manualCameraSchema != nullptr &&
+                manualCameraSchema->valueKind == storage::ConfigurationValueKind::ShortcutList &&
+                manualCameraSchema->maximumListItems == 2 &&
+                manualCameraSchema->defaultValue.toArray() ==
+                    QJsonArray{QStringLiteral("Ctrl+`")} &&
+                storage::ConfigurationSchema::entry(
+                    QStringLiteral("screen_recording_shortcuts/toggle_manual_camera_zoom")) ==
+                    nullptr &&
+                fullRegistry.validationErrors().isEmpty(),
+            "manual camera zoom must use one global shortcut schema entry and validate cleanly");
 
     const settings::SettingsCatalog& catalog = settings::builtInSettingsRegistry().catalog();
     QSet<Action> actions;
@@ -2754,7 +2771,7 @@ void globalShortcutActionsHaveStableContracts() {
     }
 
     require(actions.size() == expectations.size() &&
-                expectations.size() == 33 + WINDOW_TOPMOST_ACTION_COUNT,
+                expectations.size() == 34 + WINDOW_TOPMOST_ACTION_COUNT,
             "the global-hotkeys catalog must expose all shortcut actions exactly once");
     const auto* stitch = catalog.itemForShortcut(Action::StitchSelectedImages);
     const auto* stitchSchema = storage::ConfigurationSchema::entry(

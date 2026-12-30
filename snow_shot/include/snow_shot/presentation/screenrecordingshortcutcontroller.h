@@ -16,8 +16,6 @@ class ScreenRecordingShortcutController final : public QObject {
                                       QObject* parent = nullptr);
     void setAreaHistoryActions(std::function<bool()> canNavigate,
                                std::function<void(bool previous)> navigate);
-    void setManualCameraZoomActions(std::function<bool()> canToggle,
-                                    std::function<void()> toggle);
 
   private:
     using ShortcutManager = snow_shot::presentation::WindowShortcutManager;
@@ -32,8 +30,6 @@ class ScreenRecordingShortcutController final : public QObject {
     QMap<QString, ShortcutManager::BindingHandle> m_drawingBindings;
     std::function<bool()> m_canNavigateAreaHistory;
     std::function<void(bool)> m_navigateAreaHistory;
-    std::function<bool()> m_canToggleManualCameraZoom;
-    std::function<void()> m_toggleManualCameraZoom;
 };
 
 #endif // SNOW_SHOT_PRESENTATION_SCREENRECORDINGSHORTCUTCONTROLLER_H

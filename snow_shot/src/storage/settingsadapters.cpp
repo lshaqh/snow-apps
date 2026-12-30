@@ -235,7 +235,6 @@ const QStringList& screenRecordingShortcutActionIds() {
         QStringLiteral("end_recording"),
         QStringLiteral("previous_recording_area"),
         QStringLiteral("next_recording_area"),
-        QStringLiteral("toggle_manual_camera_zoom"),
     };
     return ids;
 }
