@@ -354,6 +354,20 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
                 migratedDestroyShortcut = true;
             }
         }
+        // Upgrade the untouched shortcut from the earlier enhanced release;
+        // customized bindings keep their own keys.
+        bool migratedManualCameraShortcut = false;
+        if (entry.key ==
+                QStringLiteral("screen_recording_shortcuts/toggle_manual_camera_zoom") &&
+            mutateDocument) {
+            const auto previousDefault =
+                ConfigurationSchema::normalize(entry.key, QJsonArray{QStringLiteral("Alt+M")});
+            const auto stored = ConfigurationSchema::normalize(entry.key, raw);
+            if (stored.valid && stored.value == previousDefault.value) {
+                raw = entry.defaultValue;
+                migratedManualCameraShortcut = true;
+            }
+        }
 #if SNOW_SHOT_ENABLE_API_CONFIGURATION
         if (entry.key == kCustomModelsKey ||
             entry.key == QStringLiteral("api_configuration/text_translation")) {
@@ -390,10 +404,11 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
         result.values.insert(entry.key, normalized.value);
         const bool migratedLegacyValue =
             !overlay.contains(entry.key) || overlay.value(entry.key) != raw;
-        if (mutateDocument &&
-            (replaceAll || normalized.changed || migratedDestroyShortcut || migratedLegacyValue)) {
+        if (mutateDocument && (replaceAll || normalized.changed || migratedDestroyShortcut ||
+                               migratedManualCameraShortcut || migratedLegacyValue)) {
             insertPath(&result.document, entry.key, normalized.value);
-            if ((normalized.changed || migratedDestroyShortcut || migratedLegacyValue) &&
+            if ((normalized.changed || migratedDestroyShortcut || migratedManualCameraShortcut ||
+                 migratedLegacyValue) &&
                 !replaceAll) {
                 result.dirty = true;
             }

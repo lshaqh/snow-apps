@@ -2720,6 +2720,33 @@ void recordingStatusPrompts() {
             "restore recording prompt fixture preferences");
 }
 
+void recordingStatusPromptHiddenWhileLivePreviewRuns() {
+    auto state = std::make_shared<RecordingEffectTestState>();
+    ScreenRecordingAreaWindow area;
+    area.setRecordingRegion(QRect(40, 40, 640, 480));
+    area.setInputMode(ScreenRecordingAreaWindow::InputMode::PassThrough);
+    RecordingEffectPreview preview(area, std::make_unique<RecordingEffectTestSource>(state));
+    auto* prompt = area.findChild<QWidget*>(QStringLiteral("screenRecordingStatusPrompt"));
+    require(prompt != nullptr, "recording area owns the status prompt");
+    area.show();
+    preview.configure(area.recordingRegion(), QSize(640, 480), Qt::red, Qt::transparent, true);
+    preview.setEligible(true);
+    preview.setStatusPrompts(true, QStringLiteral("mp4"), false, true, true);
+    pumpPreview();
+    require(preview.active() && prompt->isVisible(),
+            "idle status prompt is visible while motion preview is running");
+    // Starting a take keeps the live effect preview eligible, but the status
+    // prompt is a configuration indicator and must not enter captured frames.
+    preview.setStatusPrompts(true, QStringLiteral("mp4"), false, true, false);
+    preview.setEligible(true);
+    pumpPreview();
+    require(preview.active() && !prompt->isVisible(),
+            "status prompt must clear even while live effect preview keeps running");
+    preview.setStatusPrompts(true, QStringLiteral("mp4"), false, true, true);
+    pumpPreview();
+    require(prompt->isVisible(), "returning to idle restores the status prompt");
+}
+
 void controllerPreviewTransitions() {
     using snow_shot::storage::RecordingSettings;
     RecordingSettings().setMouseTrailColor(Qt::red);
@@ -11265,6 +11292,7 @@ template <typename Application> int runRecordingControllerTests(Application& app
         previewIgnoresEventsOtherThanDialogVisibility();
         recordingKeyboardColorsFollowBackground();
         recordingStatusPrompts();
+        recordingStatusPromptHiddenWhileLivePreviewRuns();
         controllerPreviewTransitions();
         return 0;
     }

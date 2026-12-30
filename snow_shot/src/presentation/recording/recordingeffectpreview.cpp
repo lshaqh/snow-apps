@@ -521,7 +521,11 @@ void RecordingEffectPreview::updateWebcamControl() {
 }
 
 void RecordingEffectPreview::updateReadout() {
-    const bool showPrompt = m_showStatusPrompts && (m_previewVisible || m_showStatusWithoutPreview);
+    // The status prompt is a configuration indicator, not a live-recording overlay.
+    // Live effect preview keeps m_previewVisible true while a take is running, so
+    // gating on it would re-show the format/audio pill after recording starts and
+    // leak it into captured frames when display-affinity exclusion is unavailable.
+    const bool showPrompt = m_showStatusPrompts && m_showStatusWithoutPreview;
     m_statusPrompt->present(m_area.selectionRect(), showPrompt);
     if (!m_running || !m_frame) {
         m_readout->dismiss();

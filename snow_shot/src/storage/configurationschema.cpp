@@ -643,7 +643,7 @@ constexpr SchemaString kSchemaStrings55[] = {u"Q"};
 constexpr SchemaString kSchemaStrings56[] = {u"Tab"};
 constexpr SchemaString kSchemaStrings57[] = {u","};
 constexpr SchemaString kSchemaStrings58[] = {u"."};
-constexpr SchemaString kManualCameraZoomShortcutDefault[] = {u"Alt+M"};
+constexpr SchemaString kManualCameraZoomShortcutDefault[] = {u"Ctrl+`"};
 constexpr SchemaString kSchemaStrings59[] = {u"R"};
 constexpr SchemaString kSchemaStrings60[] = {u"Shift+R"};
 constexpr SchemaString kSchemaStrings61[] = {u"`"};
@@ -1169,9 +1169,6 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
     {u"global_shortcuts/toggle_disable_on_focused_fullscreen_window", emptyArrayDefault(),
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
-    {u"global_shortcuts/toggle_manual_camera_zoom",
-     stringsDefault(kManualCameraZoomShortcutDefault), ConfigurationValueKind::StringList, nullptr,
-     nullptr, 2},
     {u"global_shortcuts/disable_on_focused_fullscreen_window", booleanDefault(false),
      ConfigurationValueKind::Boolean},
     {u"global_shortcuts/fullscreen_window_filter", stringDefault(u"game_windows"),
